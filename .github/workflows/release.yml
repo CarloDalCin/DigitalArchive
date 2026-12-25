@@ -109,11 +109,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-assets/* --clobber
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber -R "$REPO"
           else
             gh release create "$TAG" release-assets/* \
+              -R "$REPO" \
               --title "Digital Archive $TAG" \
               --generate-notes
           fi
