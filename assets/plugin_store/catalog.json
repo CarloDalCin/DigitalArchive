@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-25",
+  "plugins": [
+    {
+      "id": "euro_coins",
+      "version": "1.0.0",
+      "author": "Digital Archive Team",
+      "availability": "available",
+      "category": "numismatics",
+      "iconName": "monetization_on",
+      "dbFileName": "module_euro_coins.sqlite",
+      "supportedLocales": ["it", "en"],
+      "name": {
+        "en": "Euro Coins",
+        "it": "Monete Euro"
+      },
+      "summary": {
+        "en": "Eurozone circulation coins (1c–2€) and iconic 2€ commemorative issues.",
+        "it": "Monete Euro ordinarie (1c–2€) ed emissioni commemorative da 2€."
+      },
+      "description": {
+        "en": "Complete offline-first catalog covering 24 Euro issuers (20 Eurozone countries and 4 microstates), circulation sets with German mintmarks, and 20 iconic 2€ commemorative coins. Includes extensible data hooks for ancient coins, world coins, and banknotes.",
+        "it": "Catalogo completo offline-first con 24 paesi/microstati dell'area Euro, serie ordinarie con zecche tedesche e 20 commemorative da 2€ iconiche. Predisposto con punti di estensione per monete antiche, monete estere e banconote."
+      },
+      "schemaFields": [
+        "currency_system",
+        "issuer",
+        "denomination",
+        "year",
+        "mintmark",
+        "issue_type",
+        "theme",
+        "mintage",
+        "description"
+      ]
+    },
+    {
+      "id": "ancient_coins",
+      "version": "0.9.0-preview",
+      "author": "Digital Archive Community",
+      "availability": "comingSoon",
+      "category": "numismatics",
+      "iconName": "account_balance",
+      "dbFileName": "module_ancient_coins.sqlite",
+      "supportedLocales": ["it", "en"],
+      "name": {
+        "en": "Ancient Coins",
+        "it": "Monete Antiche"
+      },
+      "summary": {
+        "en": "Greek, Roman, and medieval coinage with period, metal, and die attributes.",
+        "it": "Monetazione greca, romana e medievale con epoca, metallo e zecca storica."
+      },
+      "description": {
+        "en": "Planned numismatic module extending the core currency/issuer model with historical periods, issuing authorities, ancient mint cities, metals, weights, and diameters.",
+        "it": "Modulo numismatico pianificato che estende il modello valuta/emittente con periodi storici, autorità emittenti, zecche antiche, metallo, peso e diametro."
+      },
+      "schemaFields": [
+        "historical_period",
+        "issuing_authority",
+        "mint_city",
+        "metal",
+        "weight_g",
+        "diameter_mm"
+      ]
+    },
+    {
+      "id": "world_coins",
+      "version": "0.9.0-preview",
+      "author": "Digital Archive Community",
+      "availability": "comingSoon",
+      "category": "numismatics",
+      "iconName": "public",
+      "dbFileName": "module_world_coins.sqlite",
+      "supportedLocales": ["it", "en"],
+      "name": {
+        "en": "World Coins",
+        "it": "Monete dal Mondo"
+      },
+      "summary": {
+        "en": "Modern circulating and commemorative coins across global currency systems.",
+        "it": "Monete moderne ordinarie e commemorative di sistemi valutari esteri."
+      },
+      "description": {
+        "en": "Planned extension built on the same currency system schema for cataloging USD, GBP, CHF, JPY, and historical pre-Euro national currencies.",
+        "it": "Estensione pianificata basata sullo stesso schema valutario per catalogare USD, GBP, CHF, JPY e valute storiche pre-Euro."
+      },
+      "schemaFields": [
+        "currency_system",
+        "issuer",
+        "denomination",
+        "alloy",
+        "year"
+      ]
+    },
+    {
+      "id": "world_banknotes",
+      "version": "0.9.0-preview",
+      "author": "Digital Archive Community",
+      "availability": "comingSoon",
+      "category": "banknotes",
+      "iconName": "payments",
+      "dbFileName": "module_world_banknotes.sqlite",
+      "supportedLocales": ["it", "en"],
+      "name": {
+        "en": "World Banknotes",
+        "it": "Banconote dal Mondo"
+      },
+      "summary": {
+        "en": "Track paper money with serial prefixes, serial numbers, and signatures.",
+        "it": "Cataloga banconote con prefissi seriali, numeri di serie e firme."
+      },
+      "description": {
+        "en": "Planned notaphily module extending the catalog with banknote serial prefixes, exact serial numbers, central bank governor signatures, and printer codes.",
+        "it": "Modulo di cartamoneta pianificato con prefisso seriale, numero di serie, firme dei governatori e codici di stampa."
+      },
+      "schemaFields": [
+        "currency_system",
+        "issuer",
+        "denomination",
+        "serial_prefix",
+        "serial_number",
+        "signature",
+        "printer_code"
+      ]
+    },
+    {
+      "id": "postage_stamps",
+      "version": "0.9.0-preview",
+      "author": "Digital Archive Community",
+      "availability": "comingSoon",
+      "category": "philately",
+      "iconName": "local_post_office",
+      "dbFileName": "module_postage_stamps.sqlite",
+      "supportedLocales": ["it", "en"],
+      "name": {
+        "en": "Postage Stamps",
+        "it": "Francobolli"
+      },
+      "summary": {
+        "en": "Philatelic catalog with country, year, perforation, theme, and postmark.",
+        "it": "Catalogo filatelico con paese, anno, dentellatura, tema e annullo."
+      },
+      "description": {
+        "en": "Planned philately extension showcasing how completely different collection domains plug into Digital Archive without modifying core UI code.",
+        "it": "Estensione filatelica pianificata che dimostra come collezioni completamente diverse possano integrarsi senza modificare il core dell'app."
+      },
+      "schemaFields": [
+        "country",
+        "year",
+        "perforation",
+        "theme",
+        "cancellation"
+      ]
+    }
+  ]
+}

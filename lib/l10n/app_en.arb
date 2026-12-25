@@ -1,0 +1,160 @@
+{
+  "@@locale": "en",
+  "appTitle": "Digital Archive",
+  "tabLibrary": "Library",
+  "tabStore": "Plugin Store",
+  "tabSettings": "Settings",
+  "libraryEmptyTitle": "No active collections",
+  "libraryEmptyMessage": "Install or enable a collection plugin from the Plugin Store to start cataloging.",
+  "openPluginStore": "Open Plugin Store",
+  "managePlugins": "Manage plugins",
+  "completionLabel": "{percent}% complete",
+  "@completionLabel": {
+    "placeholders": {
+      "percent": { "type": "String" }
+    }
+  },
+  "itemsOwnedRatio": "{owned} / {total} owned",
+  "@itemsOwnedRatio": {
+    "placeholders": {
+      "owned": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "statsButton": "Stats",
+  "statsTitle": "Collection Statistics",
+  "statsTotalItems": "Total items",
+  "statsOwned": "Owned",
+  "statsMissing": "Missing",
+  "statsDuplicates": "Duplicates",
+  "statsTotalQuantity": "Total quantity",
+  "statsCompletion": "Completion",
+  "statsByCategory": "Completion by category",
+  "statsEmpty": "No items available for statistics.",
+  "searchPlaceholder": "Search catalog...",
+  "viewList": "List view",
+  "viewGrid": "Grid view",
+  "sortButton": "Sort",
+  "filtersButton": "Filters",
+  "filtersTitle": "Filters & Sort",
+  "filterCombinator": "Combine filters",
+  "filterAnd": "ALL (AND)",
+  "filterOr": "ANY (OR)",
+  "filterOwnership": "Ownership status",
+  "filterYearFrom": "From",
+  "filterYearTo": "To",
+  "filterAny": "Any",
+  "filterReset": "Reset",
+  "filterApply": "Apply",
+  "filterAll": "All",
+  "sortOrder": "Sort by",
+  "sortAscending": "Ascending",
+  "sortDescending": "Descending",
+  "noResultsTitle": "No matching items",
+  "noResultsMessage": "Try adjusting your search or clearing active filters.",
+  "clearFilters": "Clear filters",
+  "ownershipMissing": "Missing",
+  "ownershipOwned": "Owned",
+  "ownershipDuplicate": "Duplicate",
+  "gradeProof": "Proof",
+  "gradeUnc": "UNC (Uncirculated)",
+  "gradeAu": "AU (About Uncirculated)",
+  "gradeXf": "XF (Extremely Fine)",
+  "gradeVf": "VF (Very Fine)",
+  "gradeF": "F (Fine)",
+  "gradeVg": "VG (Very Good)",
+  "gradeG": "G (Good)",
+  "gradeUnspecified": "Not specified",
+  "detailTitle": "Item Details",
+  "detailAttributes": "Attributes",
+  "detailOwnershipSection": "Ownership & Tracking",
+  "detailStatus": "Status",
+  "detailCondition": "Condition grade",
+  "detailQuantity": "Quantity",
+  "detailPurchasePrice": "Purchase price (€)",
+  "detailPurchasePriceHint": "e.g. 2.50",
+  "detailAcquiredDate": "Acquired date",
+  "detailAcquiredDateNone": "Not set",
+  "detailNotes": "Personal notes",
+  "detailNotesHint": "Mint condition, tray location, provenance...",
+  "detailSave": "Save",
+  "detailSaved": "Saved",
+  "quickToggleOwned": "Marked as owned",
+  "quickToggleMissing": "Marked as missing",
+  "storeTitle": "Plugin Store",
+  "storeSearchPlaceholder": "Search plugins...",
+  "storeFilterAll": "All",
+  "storeFilterInstalled": "Installed",
+  "storeFilterAvailable": "Available",
+  "storeFilterComingSoon": "Coming soon",
+  "storeBadgeInstalled": "Installed",
+  "storeBadgeDisabled": "Disabled",
+  "storeBadgeAvailable": "Available",
+  "storeBadgeComingSoon": "Coming soon",
+  "storeNoResults": "No plugins match your search.",
+  "pluginDetailTitle": "Plugin Details",
+  "pluginVersion": "Version {version}",
+  "@pluginVersion": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "pluginAuthor": "Author",
+  "pluginCategory": "Category",
+  "pluginDatabase": "Isolated database",
+  "pluginLanguages": "Supported languages",
+  "pluginSchemaPreview": "Data schema fields",
+  "pluginInstall": "Install plugin",
+  "pluginInstalling": "Installing...",
+  "pluginEnabled": "Enabled in library",
+  "pluginUninstall": "Uninstall plugin",
+  "pluginUninstallTitle": "Uninstall plugin?",
+  "pluginUninstallMessage": "This will remove \"{name}\" and permanently delete its isolated local database including ownership notes.",
+  "@pluginUninstallMessage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "pluginExportJson": "Export JSON backup",
+  "pluginExportTitle": "Backup exported",
+  "pluginExportSummary": "{count} items exported to JSON.",
+  "@pluginExportSummary": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "copyJson": "Copy JSON",
+  "copiedToClipboard": "Copied to clipboard",
+  "pluginComingSoonNotice": "This extension is planned for a future release and its schema is shown as a preview.",
+  "pluginActionError": "Operation failed: {error}",
+  "@pluginActionError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "settingsTitle": "Settings",
+  "settingsLanguageSection": "Language",
+  "settingsLanguageSystem": "System",
+  "settingsLanguageItalian": "Italiano",
+  "settingsLanguageEnglish": "English",
+  "settingsLanguageHint": "Modules without a translation in the active language fall back automatically to English.",
+  "settingsModulesSection": "Installed modules",
+  "settingsNoModules": "No modules currently installed.",
+  "settingsModuleStatusEnabled": "Active",
+  "settingsModuleStatusDisabled": "Disabled",
+  "settingsSupportedLocalesLabel": "Languages: {locales}",
+  "@settingsSupportedLocalesLabel": {
+    "placeholders": {
+      "locales": { "type": "String" }
+    }
+  },
+  "settingsAppInfoSection": "About",
+  "settingsVersionLabel": "Version",
+  "settingsOfflineBadge": "Offline-first · Isolated SQLite per module",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "close": "Close",
+  "retry": "Retry",
+  "clear": "Clear",
+  "errorGeneric": "Something went wrong."
+}
