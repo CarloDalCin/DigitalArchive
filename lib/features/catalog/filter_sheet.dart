@@ -214,7 +214,7 @@ class _CatalogFilterSheetContentState extends State<_CatalogFilterSheetContent> 
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _buildFilterControl(def, loc, prov, locale, l10n),
+                    _buildFilterControl(def, loc, locale, l10n),
                   ],
               ],
             ),
@@ -266,7 +266,6 @@ class _CatalogFilterSheetContentState extends State<_CatalogFilterSheetContent> 
   Widget _buildFilterControl(
     FilterDefinition def,
     FederatedLocalizer loc,
-    dynamic prov,
     Locale locale,
     AppLocalizations l10n,
   ) {

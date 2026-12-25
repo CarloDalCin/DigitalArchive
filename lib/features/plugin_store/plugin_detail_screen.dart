@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/icon_mapper.dart';
 
 /// Detail page for a [PluginStoreEntry] supporting install, enable/disable,
-/// JSON backup export, uninstall, and schema preview for upcoming modules.
+/// native JSON file export/share & import, uninstall, and schema preview.
 class PluginDetailScreen extends ConsumerStatefulWidget {
   const PluginDetailScreen({
     super.key,
@@ -105,6 +102,17 @@ class _PluginDetailScreenState extends ConsumerState<PluginDetailScreen> {
                       icon: Icons.download_outlined,
                       cupertinoIcon: CupertinoIcons.share,
                       onPressed: () => _exportJson(context, l10n),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: AdaptiveButton(
+                      label: l10n.pluginImportJson,
+                      variant: AdaptiveButtonVariant.secondary,
+                      icon: Icons.upload_file_outlined,
+                      cupertinoIcon: CupertinoIcons.cloud_download,
+                      onPressed: () => _importJson(context, l10n),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -298,7 +306,11 @@ class _PluginDetailScreenState extends ConsumerState<PluginDetailScreen> {
     setState(() => _busy = true);
     try {
       final data = await module.exportData();
-      final pretty = const JsonEncoder.withIndent('  ').convert(data);
+      final backupService = ref.read(backupFileServiceProvider);
+      final meta = await backupService.saveBackupJson(
+        baseName: 'digital_archive_${widget.entry.id}',
+        payload: data,
+      );
       final itemCount = (data['items'] is List)
           ? (data['items'] as List).length
           : 0;
@@ -314,53 +326,55 @@ class _PluginDetailScreenState extends ConsumerState<PluginDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                l10n.pluginExportSummary(itemCount),
+                l10n.pluginExportSummary(itemCount, meta.fileName),
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 240),
-                child: SingleChildScrollView(
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: adaptiveGroupedBackgroundColor(sheetContext),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: SelectableText(
-                      pretty.length > 2500
-                          ? '${pretty.substring(0, 2500)}\n...'
-                          : pretty,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
               AdaptiveButton(
-                label: l10n.copyJson,
-                icon: Icons.copy_outlined,
-                cupertinoIcon: CupertinoIcons.doc_on_clipboard,
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: pretty));
-                  if (sheetContext.mounted) {
-                    showAdaptiveFeedbackBanner(
-                      sheetContext,
-                      l10n.copiedToClipboard,
-                    );
-                  }
-                },
+                label: l10n.shareFile,
+                icon: Icons.share_outlined,
+                cupertinoIcon: CupertinoIcons.share,
+                onPressed: () => backupService.shareBackupFile(
+                  meta.filePath,
+                  subject: meta.fileName,
+                ),
               ),
             ],
           ),
         ),
       );
+    } catch (e) {
+      if (context.mounted) {
+        showAdaptiveFeedbackBanner(context, l10n.pluginActionError('$e'));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _importJson(BuildContext context, AppLocalizations l10n) async {
+    final module = ref.read(moduleRegistryProvider).getModule(widget.entry.id);
+    if (module == null) return;
+
+    setState(() => _busy = true);
+    try {
+      final payload =
+          await ref.read(backupFileServiceProvider).pickAndReadBackupJson();
+      if (payload == null) return;
+      final result = await module.importData(payload, merge: true);
+      if (context.mounted) {
+        showAdaptiveFeedbackBanner(
+          context,
+          l10n.pluginImportSummary(
+            result.importedCount,
+            result.updatedCount,
+            result.skippedCount,
+          ),
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         showAdaptiveFeedbackBanner(context, l10n.pluginActionError('$e'));

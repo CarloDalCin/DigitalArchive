@@ -12,11 +12,12 @@ import '../../core/domain/ownership_state.dart';
 import '../../core/localization/module_localization.dart';
 import '../../l10n/app_localizations.dart';
 import '../item_detail/item_detail_screen.dart';
+import '../scanner/scanner_screen.dart';
 import '../stats/stats_screen.dart';
 import 'filter_sheet.dart';
 
-/// Domain-agnostic catalog screen supporting live FTS search, list/grid views,
-/// quick ownership filter chips, dynamic AND/OR filters, and quick owned toggle.
+/// Domain-agnostic catalog screen supporting locale-aware FTS search & sorting,
+/// optional scanner trigger, list/grid views, quick filters, and quick toggle.
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({
     super.key,
@@ -53,7 +54,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     }
 
     final viewState = ref.watch(catalogQueryProvider(widget.moduleId));
-    final itemsAsync = ref.watch(catalogItemsProvider(widget.moduleId));
+    final itemsAsync = ref.watch(
+      catalogItemsProvider((
+        moduleId: widget.moduleId,
+        localeCode: activeLocale.languageCode,
+      )),
+    );
     final moduleTitle = localizer.translate(
       module.localization,
       activeLocale,
@@ -65,6 +71,16 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     return AdaptivePageScaffold(
       title: moduleTitle,
       trailingActions: [
+        if (module.scannerCapability != null)
+          AdaptiveBarAction(
+            icon: Icons.camera_alt_outlined,
+            cupertinoIcon: CupertinoIcons.camera,
+            tooltip: l10n.scanButton,
+            onPressed: () => pushAdaptivePage<String>(
+              context,
+              (_) => ScannerScreen(moduleId: widget.moduleId),
+            ),
+          ),
         AdaptiveBarAction(
           icon: viewState.isGrid
               ? Icons.view_list_outlined
@@ -73,8 +89,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               ? CupertinoIcons.list_bullet
               : CupertinoIcons.square_grid_2x2,
           tooltip: viewState.isGrid ? l10n.viewList : l10n.viewGrid,
-          onPressed: () =>
-              ref.read(catalogQueryProvider(widget.moduleId).notifier).toggleViewMode(),
+          onPressed: () => ref
+              .read(catalogQueryProvider(widget.moduleId).notifier)
+              .toggleViewMode(),
         ),
         AdaptiveBarAction(
           icon: Icons.bar_chart_outlined,
@@ -93,7 +110,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               ? CupertinoIcons.slider_horizontal_3
               : CupertinoIcons.line_horizontal_3_decrease,
           tooltip: l10n.filtersButton,
-          onPressed: () => _openFilters(context, module, viewState.query, localizer, activeLocale),
+          onPressed: () => _openFilters(
+            context,
+            module,
+            viewState.query,
+            localizer,
+            activeLocale,
+          ),
         ),
       ],
       body: Column(
@@ -127,7 +150,27 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               error: (err, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(err.toString()),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.errorGeneric,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        err.toString(),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: adaptiveSecondaryTextColor(context),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               data: (items) {
@@ -138,6 +181,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          Icon(
+                            isCupertino(context)
+                                ? CupertinoIcons.search
+                                : Icons.search_off_outlined,
+                            size: 48,
+                            color: adaptiveSecondaryTextColor(context),
+                          ),
+                          const SizedBox(height: 12),
                           Text(
                             l10n.noResultsTitle,
                             style: const TextStyle(
@@ -163,7 +214,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                 _searchController.clear();
                                 ref
                                     .read(
-                                      catalogQueryProvider(widget.moduleId).notifier,
+                                      catalogQueryProvider(widget.moduleId)
+                                          .notifier,
                                     )
                                     .setQuery(
                                       FilterQuery(
@@ -183,19 +235,21 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 if (viewState.isGrid) {
                   return GridView.builder(
                     padding: const EdgeInsets.all(12),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 0.92,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 0.92,
+                        ),
                     itemCount: items.length,
                     itemBuilder: (context, index) => _CatalogGridTile(
                       module: module,
                       item: items[index],
                       localizer: localizer,
                       activeLocale: activeLocale,
-                      onQuickToggle: () => _toggleOwnership(context, module, items[index], l10n),
+                      onQuickToggle: () =>
+                          _toggleOwnership(context, module, items[index], l10n),
                     ),
                   );
                 }
@@ -208,7 +262,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     item: items[index],
                     localizer: localizer,
                     activeLocale: activeLocale,
-                    onQuickToggle: () => _toggleOwnership(context, module, items[index], l10n),
+                    onQuickToggle: () =>
+                        _toggleOwnership(context, module, items[index], l10n),
                   ),
                 );
               },
@@ -304,7 +359,8 @@ class _QuickFilterRow extends StatelessWidget {
                 query.ownershipStatuses.contains(OwnershipStatus.owned),
             onSelected: (selected) => onQueryChanged(
               query.copyWith(
-                ownershipStatuses: selected ? {OwnershipStatus.owned} : const {},
+                ownershipStatuses:
+                    selected ? {OwnershipStatus.owned} : const {},
               ),
             ),
           ),
@@ -416,11 +472,27 @@ class _CatalogListRow extends StatelessWidget {
                 ),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: secondary),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, color: secondary),
+                        ),
+                      ),
+                      if (item.ownership.hasUserPhotos) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          isCupertino(context)
+                              ? CupertinoIcons.photo_fill
+                              : Icons.photo_camera_outlined,
+                          size: 13,
+                          color: adaptivePrimaryColor(context),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ],
@@ -501,11 +573,27 @@ class _CatalogGridTile extends StatelessWidget {
           ),
           if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: secondary),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: secondary),
+                  ),
+                ),
+                if (item.ownership.hasUserPhotos) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    isCupertino(context)
+                        ? CupertinoIcons.photo_fill
+                        : Icons.photo_camera_outlined,
+                    size: 12,
+                    color: adaptivePrimaryColor(context),
+                  ),
+                ],
+              ],
             ),
           ],
         ],
@@ -569,7 +657,8 @@ String? _resolveBadgeText(
   final raw = item.fields[badgeField.id];
   if (raw == null) return null;
   final str = raw.toString();
-  if (badgeField.isLocalizable || item.localizableFieldKeys.contains(badgeField.id)) {
+  if (badgeField.isLocalizable ||
+      item.localizableFieldKeys.contains(badgeField.id)) {
     return localizer.translate(module.localization, activeLocale, str);
   }
   return str;

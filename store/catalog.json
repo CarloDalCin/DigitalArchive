@@ -4,7 +4,7 @@
   "plugins": [
     {
       "id": "euro_coins",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "Digital Archive Team",
       "availability": "available",
       "category": "numismatics",
@@ -16,12 +16,12 @@
         "it": "Monete Euro"
       },
       "summary": {
-        "en": "Eurozone circulation coins (1c–2€) and iconic 2€ commemorative issues.",
-        "it": "Monete Euro ordinarie (1c–2€) ed emissioni commemorative da 2€."
+        "en": "All 24 Euro issuers (1c–2€), 24 commemorative 2€ coins, and assisted photo scanner.",
+        "it": "Tutti i 24 emittenti Euro (1c–2€), 24 commemorative 2€ e scanner assistito con foto."
       },
       "description": {
-        "en": "Complete offline-first catalog covering 24 Euro issuers (20 Eurozone countries and 4 microstates), circulation sets with German mintmarks, and 20 iconic 2€ commemorative coins. Includes extensible data hooks for ancient coins, world coins, and banknotes.",
-        "it": "Catalogo completo offline-first con 24 paesi/microstati dell'area Euro, serie ordinarie con zecche tedesche e 20 commemorative da 2€ iconiche. Predisposto con punti di estensione per monete antiche, monete estere e banconote."
+        "en": "Offline-first catalog backed by a versioned JSON dataset covering all 24 Euro issuers (20 Eurozone countries and 4 microstates), 196 circulation coins with German mintmarks, and 24 iconic 2€ commemorative issues. Includes pluggable assisted scanner, reference media metadata, and safe soft-deprecation migrations.",
+        "it": "Catalogo offline-first basato su JSON versionato per tutti i 24 emittenti Euro (20 paesi e 4 microstati), 196 monete ordinarie con zecche tedesche e 24 commemorative 2€. Include scanner assistito pluggabile, metadati immagini di riferimento e migrazioni sicure con soft-deprecation."
       },
       "schemaFields": [
         "currency_system",

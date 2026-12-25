@@ -140,9 +140,8 @@ class LocalBackupFileService implements BackupFileService {
       return readBackupJson(path);
     }
 
-    final bytes = file.bytes;
-    if (bytes == null) return null;
-    final decoded = jsonDecode(utf8.decode(bytes));
+    final raw = await file.xFile.readAsString();
+    final decoded = jsonDecode(raw);
     if (decoded is! Map) {
       throw const FormatException('Backup file root must be a JSON object.');
     }

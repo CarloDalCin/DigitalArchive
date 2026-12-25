@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,8 +14,8 @@ import '../../core/domain/field_schema.dart';
 import '../../core/domain/ownership_state.dart';
 import '../../l10n/app_localizations.dart';
 
-/// Domain-agnostic item detail screen rendering dynamic schema attributes and
-/// full ownership tracking (status, grade, quantity, price, acquired date, notes).
+/// Domain-agnostic item detail screen with grouped schema attributes, separated
+/// Reference Media vs User Photos cards, and full ownership tracking.
 class ItemDetailScreen extends ConsumerStatefulWidget {
   const ItemDetailScreen({
     super.key,
@@ -30,6 +33,7 @@ class ItemDetailScreen extends ConsumerStatefulWidget {
 class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
 
   CollectionItem? _item;
   bool _loading = true;
@@ -39,6 +43,8 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
   ConditionGrade? _grade;
   int _quantity = 0;
   DateTime? _acquiredAt;
+  String? _userObversePath;
+  String? _userReversePath;
 
   @override
   void initState() {
@@ -62,6 +68,8 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
       _grade = item.ownership.conditionGrade;
       _quantity = item.ownership.quantity;
       _acquiredAt = item.ownership.acquiredAt;
+      _userObversePath = item.ownership.userPhotoObversePath;
+      _userReversePath = item.ownership.userPhotoReversePath;
       if (item.ownership.purchasePriceMinor != null) {
         _priceController.text =
             (item.ownership.purchasePriceMinor! / 100.0).toStringAsFixed(2);
@@ -109,6 +117,11 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
           )
         : null;
     final secondary = adaptiveSecondaryTextColor(context);
+    final currencyCode =
+        item.ownership.purchaseCurrency ?? module.metadata.defaultCurrencyCode;
+    final priceLabel = currencyCode != null && currencyCode.isNotEmpty
+        ? l10n.detailPurchasePriceWithCurrency(currencyCode)
+        : l10n.detailPurchasePrice;
 
     return AdaptivePageScaffold(
       title: l10n.detailTitle,
@@ -119,6 +132,14 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (item.isDeprecated) ...[
+                  AdaptiveBadge(
+                    label: l10n.detailDeprecatedBadge,
+                    color: const Color(0xFFD97706).withValues(alpha: 0.16),
+                    textColor: const Color(0xFFB45309),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Text(
                   title,
                   style: const TextStyle(
@@ -147,6 +168,13 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
               ],
             ),
           ),
+
+          // --- Reference Media (strictly separate from user photos) ---
+          _buildReferenceMediaCard(context, item.referenceMedia, l10n),
+
+          // --- Local User Photos ---
+          _buildUserPhotosCard(context, module, item, l10n),
+
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: Text(
@@ -289,7 +317,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                 const SizedBox(height: 14),
                 AdaptiveTextField(
                   controller: _priceController,
-                  label: l10n.detailPurchasePrice,
+                  label: priceLabel,
                   placeholder: l10n.detailPurchasePriceHint,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -318,21 +346,202 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
               ],
             ),
           ),
-          _buildAttributesSection(module, item, l10n, activeLocale),
+
+          // --- Grouped Dynamic Attributes ---
+          ..._buildGroupedAttributeSections(module, item, l10n, activeLocale),
           const SizedBox(height: 24),
         ],
       ),
     );
   }
 
-  Widget _buildAttributesSection(
+  Widget _buildReferenceMediaCard(
+    BuildContext context,
+    ItemReferenceMedia media,
+    AppLocalizations l10n,
+  ) {
+    final secondary = adaptiveSecondaryTextColor(context);
+    return AdaptiveCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.detailReferenceMediaSection,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          if (!media.hasAny)
+            Row(
+              children: [
+                Icon(
+                  isCupertino(context)
+                      ? CupertinoIcons.photo
+                      : Icons.image_outlined,
+                  color: secondary,
+                  size: 28,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.detailReferenceMediaEmpty,
+                    style: TextStyle(fontSize: 12, color: secondary),
+                  ),
+                ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                if (media.obverseAsset != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      media.obverseAsset!,
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                if (media.reverseAsset != null) ...[
+                  const SizedBox(width: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      media.reverseAsset!,
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          if (media.attribution != null && media.attribution!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              media.attribution!,
+              style: TextStyle(fontSize: 11, color: secondary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserPhotosCard(
+    BuildContext context,
+    CollectionModule module,
+    CollectionItem item,
+    AppLocalizations l10n,
+  ) {
+    return AdaptiveCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.detailUserPhotosSection,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _UserPhotoSlot(
+                  label: l10n.detailObversePhoto,
+                  path: _userObversePath,
+                  addLabel: l10n.detailAddPhoto,
+                  removeLabel: l10n.detailRemovePhoto,
+                  onAdd: () => _pickAndAttachPhoto('obverse', module, item, l10n),
+                  onRemove: _userObversePath == null
+                      ? null
+                      : () => _removePhoto('obverse', module, item, l10n),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _UserPhotoSlot(
+                  label: l10n.detailReversePhoto,
+                  path: _userReversePath,
+                  addLabel: l10n.detailAddPhoto,
+                  removeLabel: l10n.detailRemovePhoto,
+                  onAdd: () => _pickAndAttachPhoto('reverse', module, item, l10n),
+                  onRemove: _userReversePath == null
+                      ? null
+                      : () => _removePhoto('reverse', module, item, l10n),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickAndAttachPhoto(
+    String side,
+    CollectionModule module,
+    CollectionItem item,
+    AppLocalizations l10n,
+  ) async {
+    try {
+      final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
+      if (picked == null) return;
+      final savedPath = await ref.read(photoStorageServiceProvider).saveUserPhoto(
+        moduleId: module.metadata.id,
+        itemId: item.id,
+        side: side,
+        sourcePath: picked.path,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (side == 'obverse') {
+          _userObversePath = savedPath;
+        } else {
+          _userReversePath = savedPath;
+        }
+      });
+      await _persistCurrentOwnership(module, item);
+      if (mounted) {
+        showAdaptiveFeedbackBanner(context, l10n.detailPhotoSaved);
+      }
+    } catch (e) {
+      if (mounted) {
+        showAdaptiveFeedbackBanner(context, l10n.pluginActionError('$e'));
+      }
+    }
+  }
+
+  Future<void> _removePhoto(
+    String side,
+    CollectionModule module,
+    CollectionItem item,
+    AppLocalizations l10n,
+  ) async {
+    final targetPath = side == 'obverse' ? _userObversePath : _userReversePath;
+    await ref.read(photoStorageServiceProvider).deletePhoto(targetPath);
+    if (!mounted) return;
+    setState(() {
+      if (side == 'obverse') {
+        _userObversePath = null;
+      } else {
+        _userReversePath = null;
+      }
+    });
+    await _persistCurrentOwnership(module, item);
+    if (mounted) {
+      showAdaptiveFeedbackBanner(context, l10n.detailPhotoRemoved);
+    }
+  }
+
+  List<Widget> _buildGroupedAttributeSections(
     CollectionModule module,
     CollectionItem item,
     AppLocalizations l10n,
     Locale activeLocale,
   ) {
     final localizer = ref.watch(federatedLocalizerProvider);
-    final rows = <Widget>[];
+    final grouped = <String, List<Widget>>{};
+
     for (final FieldDefinition field in module.fieldSchema) {
       if (!field.showInDetail) continue;
       final raw = item.fields[field.id];
@@ -346,10 +555,22 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                 )
               : raw.toString();
 
-      rows.add(
+      final header = field.groupKey != null
+          ? localizer.translate(
+              module.localization,
+              activeLocale,
+              field.groupKey!,
+            )
+          : l10n.detailAttributes;
+
+      grouped.putIfAbsent(header, () => <Widget>[]).add(
         AdaptiveListTile(
           title: Text(
-            localizer.translate(module.localization, activeLocale, field.labelKey),
+            localizer.translate(
+              module.localization,
+              activeLocale,
+              field.labelKey,
+            ),
           ),
           additionalInfo: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 190),
@@ -363,11 +584,13 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
       );
     }
 
-    if (rows.isEmpty) return const SizedBox.shrink();
-    return AdaptiveListSection(
-      header: l10n.detailAttributes,
-      children: rows,
-    );
+    return [
+      for (final entry in grouped.entries)
+        AdaptiveListSection(
+          header: entry.key,
+          children: entry.value,
+        ),
+    ];
   }
 
   Future<void> _pickGrade(BuildContext context, AppLocalizations l10n) async {
@@ -398,13 +621,42 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     final picked = await showAdaptiveDatePicker(
       context: context,
       initialDate: _acquiredAt ?? DateTime.now(),
-      firstDate: DateTime(1999),
+      firstDate: DateTime(1900),
       lastDate: DateTime.now().add(const Duration(days: 365)),
       doneLabel: l10n.confirm,
       cancelLabel: l10n.cancel,
     );
     if (picked != null && mounted) {
       setState(() => _acquiredAt = picked);
+    }
+  }
+
+  Future<void> _persistCurrentOwnership(
+    CollectionModule module,
+    CollectionItem item,
+  ) async {
+    final rawPrice = _priceController.text.trim().replaceAll(',', '.');
+    final parsedPrice = double.tryParse(rawPrice);
+    final priceMinor = parsedPrice != null ? (parsedPrice * 100).round() : null;
+    final notes = _notesController.text.trim();
+
+    final updated = ItemOwnership(
+      status: _status,
+      quantity: _quantity,
+      conditionGrade: _grade,
+      purchasePriceMinor: priceMinor,
+      purchaseCurrency:
+          item.ownership.purchaseCurrency ?? module.metadata.defaultCurrencyCode,
+      acquiredAt: _acquiredAt,
+      notes: notes.isEmpty ? null : notes,
+      userPhotoObversePath: _userObversePath,
+      userPhotoReversePath: _userReversePath,
+      updatedAt: DateTime.now().toUtc(),
+    );
+
+    await module.upsertOwnership(item.id, updated);
+    if (mounted) {
+      setState(() => _item = item.copyWith(ownership: updated));
     }
   }
 
@@ -416,27 +668,8 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
   ) async {
     setState(() => _saving = true);
     try {
-      final rawPrice = _priceController.text.trim().replaceAll(',', '.');
-      final parsedPrice = double.tryParse(rawPrice);
-      final priceMinor = parsedPrice != null ? (parsedPrice * 100).round() : null;
-      final notes = _notesController.text.trim();
-
-      final updated = ItemOwnership(
-        status: _status,
-        quantity: _quantity,
-        conditionGrade: _grade,
-        purchasePriceMinor: priceMinor,
-        purchaseCurrency: item.ownership.purchaseCurrency ?? 'EUR',
-        acquiredAt: _acquiredAt,
-        notes: notes.isEmpty ? null : notes,
-        updatedAt: DateTime.now().toUtc(),
-      );
-
-      await module.upsertOwnership(item.id, updated);
+      await _persistCurrentOwnership(module, item);
       if (context.mounted) {
-        setState(() {
-          _item = item.copyWith(ownership: updated);
-        });
         showAdaptiveFeedbackBanner(context, l10n.detailSaved);
       }
     } finally {
@@ -456,5 +689,75 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
       ConditionGrade.g => l10n.gradeG,
       null => l10n.gradeUnspecified,
     };
+  }
+}
+
+class _UserPhotoSlot extends StatelessWidget {
+  const _UserPhotoSlot({
+    required this.label,
+    required this.path,
+    required this.addLabel,
+    required this.removeLabel,
+    required this.onAdd,
+    this.onRemove,
+  });
+
+  final String label;
+  final String? path;
+  final String addLabel;
+  final String removeLabel;
+  final VoidCallback onAdd;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final file = path != null && path!.isNotEmpty ? File(path!) : null;
+    final exists = file != null && file.existsSync();
+    final secondary = adaptiveSecondaryTextColor(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, color: secondary),
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            height: 110,
+            color: adaptiveGroupedBackgroundColor(context),
+            child: exists
+                ? Image.file(file, fit: BoxFit.cover)
+                : Center(
+                    child: Icon(
+                      isCupertino(context)
+                          ? CupertinoIcons.camera
+                          : Icons.add_a_photo_outlined,
+                      color: secondary,
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            AdaptiveButton(
+              label: addLabel,
+              variant: AdaptiveButtonVariant.text,
+              onPressed: onAdd,
+            ),
+            if (onRemove != null)
+              AdaptiveButton(
+                label: removeLabel,
+                variant: AdaptiveButtonVariant.text,
+                onPressed: onRemove,
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }

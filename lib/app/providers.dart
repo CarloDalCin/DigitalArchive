@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/core_database.dart';
 import '../core/database/module_db_factory.dart';
+import '../core/diagnostics/permission_diagnostics_service.dart';
 import '../core/domain/collection_item.dart';
 import '../core/domain/collection_module.dart';
 import '../core/domain/filter_spec.dart';
@@ -9,8 +10,11 @@ import '../core/domain/module_stats.dart';
 import '../core/localization/locale_controller.dart';
 import '../core/localization/module_localization.dart';
 import '../core/registry/module_registry.dart';
+import '../core/storage/backup_file_service.dart';
+import '../core/storage/photo_storage_service.dart';
 import '../core/store/plugin_store_models.dart';
 import '../core/store/plugin_store_repository.dart';
+import '../core/theme/theme_controller.dart';
 
 /// Overridden in `bootstrap.dart` (or in tests with in-memory instances).
 final coreDatabaseProvider = Provider<CoreDatabase>(
@@ -29,6 +33,23 @@ final initialLocalePreferenceProvider = Provider<AppLocalePreference>(
   (ref) => AppLocalePreference.system,
 );
 
+final initialThemePreferenceProvider = Provider<AppThemePreference>(
+  (ref) => AppThemePreference.system,
+);
+
+final photoStorageServiceProvider = Provider<PhotoStorageService>(
+  (ref) => PhotoStorageService(),
+);
+
+final backupFileServiceProvider = Provider<BackupFileService>(
+  (ref) => LocalBackupFileService(),
+);
+
+final permissionDiagnosticsServiceProvider =
+    Provider<PermissionDiagnosticsService>(
+      (ref) => const DevicePermissionDiagnosticsService(),
+    );
+
 final pluginStoreRepositoryProvider = Provider<PluginStoreRepository>(
   (ref) => PluginStoreRepository(),
 );
@@ -38,21 +59,36 @@ final federatedLocalizerProvider = Provider<FederatedLocalizer>(
 );
 
 final localePreferenceProvider =
-    NotifierProvider<WiredLocalePreferenceController, AppLocalePreference>(
-      WiredLocalePreferenceController.new,
+    NotifierProvider<LocalePreferenceNotifier, AppLocalePreference>(
+      LocalePreferenceNotifier.new,
     );
 
-class WiredLocalePreferenceController extends Notifier<AppLocalePreference> {
+class LocalePreferenceNotifier extends Notifier<AppLocalePreference> {
   @override
-  AppLocalePreference build() {
-    return ref.read(initialLocalePreferenceProvider);
-  }
+  AppLocalePreference build() => ref.read(initialLocalePreferenceProvider);
 
   Future<void> setPreference(AppLocalePreference preference) async {
     state = preference;
     await ref
         .read(coreDatabaseProvider)
         .setPreference(kLocalePreferenceKey, preference.storageValue);
+  }
+}
+
+final themePreferenceProvider =
+    NotifierProvider<ThemePreferenceNotifier, AppThemePreference>(
+      ThemePreferenceNotifier.new,
+    );
+
+class ThemePreferenceNotifier extends Notifier<AppThemePreference> {
+  @override
+  AppThemePreference build() => ref.read(initialThemePreferenceProvider);
+
+  Future<void> setPreference(AppThemePreference preference) async {
+    state = preference;
+    await ref
+        .read(coreDatabaseProvider)
+        .setPreference(kThemePreferenceKey, preference.storageValue);
   }
 }
 
@@ -175,17 +211,21 @@ final catalogQueryProvider =
       CatalogQueryNotifier.new,
     );
 
-/// Reactive list of items matching the current [CatalogViewState.query].
-final catalogItemsProvider =
-    StreamProvider.family<List<CollectionItem>, String>((ref, moduleId) {
-      ref.watch(installedModuleRecordsProvider);
-      final module = ref.watch(moduleRegistryProvider).getModule(moduleId);
-      if (module == null) {
-        return Stream.value(const []);
-      }
-      final viewState = ref.watch(catalogQueryProvider(moduleId));
-      return module.watchItems(viewState.query);
-    });
+/// Reactive list of items matching the current [CatalogViewState.query] and locale.
+final catalogItemsProvider = StreamProvider.family<
+  List<CollectionItem>,
+  ({String moduleId, String localeCode})
+>((ref, args) {
+  ref.watch(installedModuleRecordsProvider);
+  final module = ref.watch(moduleRegistryProvider).getModule(args.moduleId);
+  if (module == null) {
+    return Stream.value(const []);
+  }
+  final viewState = ref.watch(catalogQueryProvider(args.moduleId));
+  return module.watchItems(
+    viewState.query.copyWith(locale: args.localeCode),
+  );
+});
 
 /// Loads the Plugin Store catalog entries.
 final pluginStoreEntriesProvider = FutureProvider<List<PluginStoreEntry>>((

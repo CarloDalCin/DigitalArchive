@@ -16,9 +16,8 @@ import 'providers.dart';
 const Color _seedColor = Color(0xFF1D4ED8);
 
 /// Root adaptive application rendering [CupertinoApp] on iOS/macOS and
-/// Material 3 [MaterialApp] on Android.
-///
-/// Pass [platformOverride] in widget tests to verify both native shells.
+/// Material 3 [MaterialApp] on Android, honoring both locale and explicit
+/// System / Light / Dark theme preferences on both platforms.
 class DigitalArchiveApp extends ConsumerWidget {
   const DigitalArchiveApp({
     super.key,
@@ -29,7 +28,8 @@ class DigitalArchiveApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final preference = ref.watch(localePreferenceProvider);
+    final localePref = ref.watch(localePreferenceProvider);
+    final themePref = ref.watch(themePreferenceProvider);
     final effectivePlatform = platformOverride ?? defaultTargetPlatform;
     final useCupertino = effectivePlatform == TargetPlatform.iOS ||
         effectivePlatform == TargetPlatform.macOS;
@@ -48,24 +48,34 @@ class DigitalArchiveApp extends ConsumerWidget {
       final firstDevice = (deviceLocales != null && deviceLocales.isNotEmpty)
           ? deviceLocales.first
           : const Locale('en');
-      return resolveEffectiveLocale(preference, firstDevice);
+      return resolveEffectiveLocale(localePref, firstDevice);
     }
 
     if (useCupertino) {
+      final cupertinoBrightness = themePref.cupertinoBrightness;
+      final platformBrightness =
+          MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
+      final resolvedBrightness = cupertinoBrightness ?? platformBrightness;
+
       return CupertinoApp(
         title: 'Digital Archive',
         debugShowCheckedModeBanner: false,
-        theme: const CupertinoThemeData(
+        theme: CupertinoThemeData(
           primaryColor: _seedColor,
+          brightness: cupertinoBrightness,
         ),
-        locale: preference.locale,
+        locale: localePref.locale,
         supportedLocales: kSupportedAppLocales,
         localizationsDelegates: delegates,
         localeListResolutionCallback: resolveLocale,
-        home: Theme(
-          data: ThemeData(platform: effectivePlatform),
-          child: const _RootShell(),
+        builder: (context, child) => Theme(
+          data: ThemeData(
+            platform: effectivePlatform,
+            brightness: resolvedBrightness,
+          ),
+          child: child ?? const SizedBox.shrink(),
         ),
+        home: const _RootShell(),
       );
     }
 
@@ -88,8 +98,8 @@ class DigitalArchiveApp extends ConsumerWidget {
         useMaterial3: true,
         platform: effectivePlatform,
       ),
-      themeMode: ThemeMode.system,
-      locale: preference.locale,
+      themeMode: themePref.materialThemeMode,
+      locale: localePref.locale,
       supportedLocales: kSupportedAppLocales,
       localizationsDelegates: delegates,
       localeListResolutionCallback: resolveLocale,
