@@ -954,6 +954,76 @@ class $CatalogItemsTable extends CatalogItems
         requiredDuringInsert: false,
         defaultValue: const Constant('{}'),
       );
+  static const VerificationMeta _isDeprecatedMeta = const VerificationMeta(
+    'isDeprecated',
+  );
+  @override
+  late final GeneratedColumn<bool> isDeprecated = GeneratedColumn<bool>(
+    'is_deprecated',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_deprecated" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _referenceImageObverseUrlMeta =
+      const VerificationMeta('referenceImageObverseUrl');
+  @override
+  late final GeneratedColumn<String> referenceImageObverseUrl =
+      GeneratedColumn<String>(
+        'reference_image_obverse_url',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _referenceImageReverseUrlMeta =
+      const VerificationMeta('referenceImageReverseUrl');
+  @override
+  late final GeneratedColumn<String> referenceImageReverseUrl =
+      GeneratedColumn<String>(
+        'reference_image_reverse_url',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _referenceImageObverseAssetMeta =
+      const VerificationMeta('referenceImageObverseAsset');
+  @override
+  late final GeneratedColumn<String> referenceImageObverseAsset =
+      GeneratedColumn<String>(
+        'reference_image_obverse_asset',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _referenceImageReverseAssetMeta =
+      const VerificationMeta('referenceImageReverseAsset');
+  @override
+  late final GeneratedColumn<String> referenceImageReverseAsset =
+      GeneratedColumn<String>(
+        'reference_image_reverse_asset',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _referenceImageAttributionMeta =
+      const VerificationMeta('referenceImageAttribution');
+  @override
+  late final GeneratedColumn<String> referenceImageAttribution =
+      GeneratedColumn<String>(
+        'reference_image_attribution',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -970,6 +1040,12 @@ class $CatalogItemsTable extends CatalogItems
     themeKey,
     mintage,
     extraAttributesJson,
+    isDeprecated,
+    referenceImageObverseUrl,
+    referenceImageReverseUrl,
+    referenceImageObverseAsset,
+    referenceImageReverseAsset,
+    referenceImageAttribution,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1095,6 +1171,60 @@ class $CatalogItemsTable extends CatalogItems
         ),
       );
     }
+    if (data.containsKey('is_deprecated')) {
+      context.handle(
+        _isDeprecatedMeta,
+        isDeprecated.isAcceptableOrUnknown(
+          data['is_deprecated']!,
+          _isDeprecatedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_image_obverse_url')) {
+      context.handle(
+        _referenceImageObverseUrlMeta,
+        referenceImageObverseUrl.isAcceptableOrUnknown(
+          data['reference_image_obverse_url']!,
+          _referenceImageObverseUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_image_reverse_url')) {
+      context.handle(
+        _referenceImageReverseUrlMeta,
+        referenceImageReverseUrl.isAcceptableOrUnknown(
+          data['reference_image_reverse_url']!,
+          _referenceImageReverseUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_image_obverse_asset')) {
+      context.handle(
+        _referenceImageObverseAssetMeta,
+        referenceImageObverseAsset.isAcceptableOrUnknown(
+          data['reference_image_obverse_asset']!,
+          _referenceImageObverseAssetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_image_reverse_asset')) {
+      context.handle(
+        _referenceImageReverseAssetMeta,
+        referenceImageReverseAsset.isAcceptableOrUnknown(
+          data['reference_image_reverse_asset']!,
+          _referenceImageReverseAssetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_image_attribution')) {
+      context.handle(
+        _referenceImageAttributionMeta,
+        referenceImageAttribution.isAcceptableOrUnknown(
+          data['reference_image_attribution']!,
+          _referenceImageAttributionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1160,6 +1290,30 @@ class $CatalogItemsTable extends CatalogItems
         DriftSqlType.string,
         data['${effectivePrefix}extra_attributes_json'],
       )!,
+      isDeprecated: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_deprecated'],
+      )!,
+      referenceImageObverseUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_image_obverse_url'],
+      ),
+      referenceImageReverseUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_image_reverse_url'],
+      ),
+      referenceImageObverseAsset: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_image_obverse_asset'],
+      ),
+      referenceImageReverseAsset: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_image_reverse_asset'],
+      ),
+      referenceImageAttribution: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_image_attribution'],
+      ),
     );
   }
 
@@ -1184,6 +1338,12 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
   final String? themeKey;
   final int? mintage;
   final String extraAttributesJson;
+  final bool isDeprecated;
+  final String? referenceImageObverseUrl;
+  final String? referenceImageReverseUrl;
+  final String? referenceImageObverseAsset;
+  final String? referenceImageReverseAsset;
+  final String? referenceImageAttribution;
   const CatalogItemRow({
     required this.id,
     required this.currencySystemId,
@@ -1199,6 +1359,12 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
     this.themeKey,
     this.mintage,
     required this.extraAttributesJson,
+    required this.isDeprecated,
+    this.referenceImageObverseUrl,
+    this.referenceImageReverseUrl,
+    this.referenceImageObverseAsset,
+    this.referenceImageReverseAsset,
+    this.referenceImageAttribution,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1225,6 +1391,32 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
       map['mintage'] = Variable<int>(mintage);
     }
     map['extra_attributes_json'] = Variable<String>(extraAttributesJson);
+    map['is_deprecated'] = Variable<bool>(isDeprecated);
+    if (!nullToAbsent || referenceImageObverseUrl != null) {
+      map['reference_image_obverse_url'] = Variable<String>(
+        referenceImageObverseUrl,
+      );
+    }
+    if (!nullToAbsent || referenceImageReverseUrl != null) {
+      map['reference_image_reverse_url'] = Variable<String>(
+        referenceImageReverseUrl,
+      );
+    }
+    if (!nullToAbsent || referenceImageObverseAsset != null) {
+      map['reference_image_obverse_asset'] = Variable<String>(
+        referenceImageObverseAsset,
+      );
+    }
+    if (!nullToAbsent || referenceImageReverseAsset != null) {
+      map['reference_image_reverse_asset'] = Variable<String>(
+        referenceImageReverseAsset,
+      );
+    }
+    if (!nullToAbsent || referenceImageAttribution != null) {
+      map['reference_image_attribution'] = Variable<String>(
+        referenceImageAttribution,
+      );
+    }
     return map;
   }
 
@@ -1252,6 +1444,25 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
           ? const Value.absent()
           : Value(mintage),
       extraAttributesJson: Value(extraAttributesJson),
+      isDeprecated: Value(isDeprecated),
+      referenceImageObverseUrl: referenceImageObverseUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceImageObverseUrl),
+      referenceImageReverseUrl: referenceImageReverseUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceImageReverseUrl),
+      referenceImageObverseAsset:
+          referenceImageObverseAsset == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceImageObverseAsset),
+      referenceImageReverseAsset:
+          referenceImageReverseAsset == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceImageReverseAsset),
+      referenceImageAttribution:
+          referenceImageAttribution == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceImageAttribution),
     );
   }
 
@@ -1279,6 +1490,22 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
       extraAttributesJson: serializer.fromJson<String>(
         json['extraAttributesJson'],
       ),
+      isDeprecated: serializer.fromJson<bool>(json['isDeprecated']),
+      referenceImageObverseUrl: serializer.fromJson<String?>(
+        json['referenceImageObverseUrl'],
+      ),
+      referenceImageReverseUrl: serializer.fromJson<String?>(
+        json['referenceImageReverseUrl'],
+      ),
+      referenceImageObverseAsset: serializer.fromJson<String?>(
+        json['referenceImageObverseAsset'],
+      ),
+      referenceImageReverseAsset: serializer.fromJson<String?>(
+        json['referenceImageReverseAsset'],
+      ),
+      referenceImageAttribution: serializer.fromJson<String?>(
+        json['referenceImageAttribution'],
+      ),
     );
   }
   @override
@@ -1299,6 +1526,22 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
       'themeKey': serializer.toJson<String?>(themeKey),
       'mintage': serializer.toJson<int?>(mintage),
       'extraAttributesJson': serializer.toJson<String>(extraAttributesJson),
+      'isDeprecated': serializer.toJson<bool>(isDeprecated),
+      'referenceImageObverseUrl': serializer.toJson<String?>(
+        referenceImageObverseUrl,
+      ),
+      'referenceImageReverseUrl': serializer.toJson<String?>(
+        referenceImageReverseUrl,
+      ),
+      'referenceImageObverseAsset': serializer.toJson<String?>(
+        referenceImageObverseAsset,
+      ),
+      'referenceImageReverseAsset': serializer.toJson<String?>(
+        referenceImageReverseAsset,
+      ),
+      'referenceImageAttribution': serializer.toJson<String?>(
+        referenceImageAttribution,
+      ),
     };
   }
 
@@ -1317,6 +1560,12 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
     Value<String?> themeKey = const Value.absent(),
     Value<int?> mintage = const Value.absent(),
     String? extraAttributesJson,
+    bool? isDeprecated,
+    Value<String?> referenceImageObverseUrl = const Value.absent(),
+    Value<String?> referenceImageReverseUrl = const Value.absent(),
+    Value<String?> referenceImageObverseAsset = const Value.absent(),
+    Value<String?> referenceImageReverseAsset = const Value.absent(),
+    Value<String?> referenceImageAttribution = const Value.absent(),
   }) => CatalogItemRow(
     id: id ?? this.id,
     currencySystemId: currencySystemId ?? this.currencySystemId,
@@ -1334,6 +1583,22 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
     themeKey: themeKey.present ? themeKey.value : this.themeKey,
     mintage: mintage.present ? mintage.value : this.mintage,
     extraAttributesJson: extraAttributesJson ?? this.extraAttributesJson,
+    isDeprecated: isDeprecated ?? this.isDeprecated,
+    referenceImageObverseUrl: referenceImageObverseUrl.present
+        ? referenceImageObverseUrl.value
+        : this.referenceImageObverseUrl,
+    referenceImageReverseUrl: referenceImageReverseUrl.present
+        ? referenceImageReverseUrl.value
+        : this.referenceImageReverseUrl,
+    referenceImageObverseAsset: referenceImageObverseAsset.present
+        ? referenceImageObverseAsset.value
+        : this.referenceImageObverseAsset,
+    referenceImageReverseAsset: referenceImageReverseAsset.present
+        ? referenceImageReverseAsset.value
+        : this.referenceImageReverseAsset,
+    referenceImageAttribution: referenceImageAttribution.present
+        ? referenceImageAttribution.value
+        : this.referenceImageAttribution,
   );
   CatalogItemRow copyWithCompanion(CatalogItemsCompanion data) {
     return CatalogItemRow(
@@ -1361,6 +1626,24 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
       extraAttributesJson: data.extraAttributesJson.present
           ? data.extraAttributesJson.value
           : this.extraAttributesJson,
+      isDeprecated: data.isDeprecated.present
+          ? data.isDeprecated.value
+          : this.isDeprecated,
+      referenceImageObverseUrl: data.referenceImageObverseUrl.present
+          ? data.referenceImageObverseUrl.value
+          : this.referenceImageObverseUrl,
+      referenceImageReverseUrl: data.referenceImageReverseUrl.present
+          ? data.referenceImageReverseUrl.value
+          : this.referenceImageReverseUrl,
+      referenceImageObverseAsset: data.referenceImageObverseAsset.present
+          ? data.referenceImageObverseAsset.value
+          : this.referenceImageObverseAsset,
+      referenceImageReverseAsset: data.referenceImageReverseAsset.present
+          ? data.referenceImageReverseAsset.value
+          : this.referenceImageReverseAsset,
+      referenceImageAttribution: data.referenceImageAttribution.present
+          ? data.referenceImageAttribution.value
+          : this.referenceImageAttribution,
     );
   }
 
@@ -1380,7 +1663,13 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
           ..write('descriptionKey: $descriptionKey, ')
           ..write('themeKey: $themeKey, ')
           ..write('mintage: $mintage, ')
-          ..write('extraAttributesJson: $extraAttributesJson')
+          ..write('extraAttributesJson: $extraAttributesJson, ')
+          ..write('isDeprecated: $isDeprecated, ')
+          ..write('referenceImageObverseUrl: $referenceImageObverseUrl, ')
+          ..write('referenceImageReverseUrl: $referenceImageReverseUrl, ')
+          ..write('referenceImageObverseAsset: $referenceImageObverseAsset, ')
+          ..write('referenceImageReverseAsset: $referenceImageReverseAsset, ')
+          ..write('referenceImageAttribution: $referenceImageAttribution')
           ..write(')'))
         .toString();
   }
@@ -1401,6 +1690,12 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
     themeKey,
     mintage,
     extraAttributesJson,
+    isDeprecated,
+    referenceImageObverseUrl,
+    referenceImageReverseUrl,
+    referenceImageObverseAsset,
+    referenceImageReverseAsset,
+    referenceImageAttribution,
   );
   @override
   bool operator ==(Object other) =>
@@ -1419,7 +1714,13 @@ class CatalogItemRow extends DataClass implements Insertable<CatalogItemRow> {
           other.descriptionKey == this.descriptionKey &&
           other.themeKey == this.themeKey &&
           other.mintage == this.mintage &&
-          other.extraAttributesJson == this.extraAttributesJson);
+          other.extraAttributesJson == this.extraAttributesJson &&
+          other.isDeprecated == this.isDeprecated &&
+          other.referenceImageObverseUrl == this.referenceImageObverseUrl &&
+          other.referenceImageReverseUrl == this.referenceImageReverseUrl &&
+          other.referenceImageObverseAsset == this.referenceImageObverseAsset &&
+          other.referenceImageReverseAsset == this.referenceImageReverseAsset &&
+          other.referenceImageAttribution == this.referenceImageAttribution);
 }
 
 class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
@@ -1437,6 +1738,12 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
   final Value<String?> themeKey;
   final Value<int?> mintage;
   final Value<String> extraAttributesJson;
+  final Value<bool> isDeprecated;
+  final Value<String?> referenceImageObverseUrl;
+  final Value<String?> referenceImageReverseUrl;
+  final Value<String?> referenceImageObverseAsset;
+  final Value<String?> referenceImageReverseAsset;
+  final Value<String?> referenceImageAttribution;
   final Value<int> rowid;
   const CatalogItemsCompanion({
     this.id = const Value.absent(),
@@ -1453,6 +1760,12 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
     this.themeKey = const Value.absent(),
     this.mintage = const Value.absent(),
     this.extraAttributesJson = const Value.absent(),
+    this.isDeprecated = const Value.absent(),
+    this.referenceImageObverseUrl = const Value.absent(),
+    this.referenceImageReverseUrl = const Value.absent(),
+    this.referenceImageObverseAsset = const Value.absent(),
+    this.referenceImageReverseAsset = const Value.absent(),
+    this.referenceImageAttribution = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CatalogItemsCompanion.insert({
@@ -1470,6 +1783,12 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
     this.themeKey = const Value.absent(),
     this.mintage = const Value.absent(),
     this.extraAttributesJson = const Value.absent(),
+    this.isDeprecated = const Value.absent(),
+    this.referenceImageObverseUrl = const Value.absent(),
+    this.referenceImageReverseUrl = const Value.absent(),
+    this.referenceImageObverseAsset = const Value.absent(),
+    this.referenceImageReverseAsset = const Value.absent(),
+    this.referenceImageAttribution = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        currencySystemId = Value(currencySystemId),
@@ -1494,6 +1813,12 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
     Expression<String>? themeKey,
     Expression<int>? mintage,
     Expression<String>? extraAttributesJson,
+    Expression<bool>? isDeprecated,
+    Expression<String>? referenceImageObverseUrl,
+    Expression<String>? referenceImageReverseUrl,
+    Expression<String>? referenceImageObverseAsset,
+    Expression<String>? referenceImageReverseAsset,
+    Expression<String>? referenceImageAttribution,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1513,6 +1838,17 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
       if (mintage != null) 'mintage': mintage,
       if (extraAttributesJson != null)
         'extra_attributes_json': extraAttributesJson,
+      if (isDeprecated != null) 'is_deprecated': isDeprecated,
+      if (referenceImageObverseUrl != null)
+        'reference_image_obverse_url': referenceImageObverseUrl,
+      if (referenceImageReverseUrl != null)
+        'reference_image_reverse_url': referenceImageReverseUrl,
+      if (referenceImageObverseAsset != null)
+        'reference_image_obverse_asset': referenceImageObverseAsset,
+      if (referenceImageReverseAsset != null)
+        'reference_image_reverse_asset': referenceImageReverseAsset,
+      if (referenceImageAttribution != null)
+        'reference_image_attribution': referenceImageAttribution,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1532,6 +1868,12 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
     Value<String?>? themeKey,
     Value<int?>? mintage,
     Value<String>? extraAttributesJson,
+    Value<bool>? isDeprecated,
+    Value<String?>? referenceImageObverseUrl,
+    Value<String?>? referenceImageReverseUrl,
+    Value<String?>? referenceImageObverseAsset,
+    Value<String?>? referenceImageReverseAsset,
+    Value<String?>? referenceImageAttribution,
     Value<int>? rowid,
   }) {
     return CatalogItemsCompanion(
@@ -1549,6 +1891,17 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
       themeKey: themeKey ?? this.themeKey,
       mintage: mintage ?? this.mintage,
       extraAttributesJson: extraAttributesJson ?? this.extraAttributesJson,
+      isDeprecated: isDeprecated ?? this.isDeprecated,
+      referenceImageObverseUrl:
+          referenceImageObverseUrl ?? this.referenceImageObverseUrl,
+      referenceImageReverseUrl:
+          referenceImageReverseUrl ?? this.referenceImageReverseUrl,
+      referenceImageObverseAsset:
+          referenceImageObverseAsset ?? this.referenceImageObverseAsset,
+      referenceImageReverseAsset:
+          referenceImageReverseAsset ?? this.referenceImageReverseAsset,
+      referenceImageAttribution:
+          referenceImageAttribution ?? this.referenceImageAttribution,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1602,6 +1955,34 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
         extraAttributesJson.value,
       );
     }
+    if (isDeprecated.present) {
+      map['is_deprecated'] = Variable<bool>(isDeprecated.value);
+    }
+    if (referenceImageObverseUrl.present) {
+      map['reference_image_obverse_url'] = Variable<String>(
+        referenceImageObverseUrl.value,
+      );
+    }
+    if (referenceImageReverseUrl.present) {
+      map['reference_image_reverse_url'] = Variable<String>(
+        referenceImageReverseUrl.value,
+      );
+    }
+    if (referenceImageObverseAsset.present) {
+      map['reference_image_obverse_asset'] = Variable<String>(
+        referenceImageObverseAsset.value,
+      );
+    }
+    if (referenceImageReverseAsset.present) {
+      map['reference_image_reverse_asset'] = Variable<String>(
+        referenceImageReverseAsset.value,
+      );
+    }
+    if (referenceImageAttribution.present) {
+      map['reference_image_attribution'] = Variable<String>(
+        referenceImageAttribution.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1625,6 +2006,12 @@ class CatalogItemsCompanion extends UpdateCompanion<CatalogItemRow> {
           ..write('themeKey: $themeKey, ')
           ..write('mintage: $mintage, ')
           ..write('extraAttributesJson: $extraAttributesJson, ')
+          ..write('isDeprecated: $isDeprecated, ')
+          ..write('referenceImageObverseUrl: $referenceImageObverseUrl, ')
+          ..write('referenceImageReverseUrl: $referenceImageReverseUrl, ')
+          ..write('referenceImageObverseAsset: $referenceImageObverseAsset, ')
+          ..write('referenceImageReverseAsset: $referenceImageReverseAsset, ')
+          ..write('referenceImageAttribution: $referenceImageAttribution, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1996,6 +2383,28 @@ class $UserOwnershipsTable extends UserOwnerships
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _userPhotoObversePathMeta =
+      const VerificationMeta('userPhotoObversePath');
+  @override
+  late final GeneratedColumn<String> userPhotoObversePath =
+      GeneratedColumn<String>(
+        'user_photo_obverse_path',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _userPhotoReversePathMeta =
+      const VerificationMeta('userPhotoReversePath');
+  @override
+  late final GeneratedColumn<String> userPhotoReversePath =
+      GeneratedColumn<String>(
+        'user_photo_reverse_path',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -2017,6 +2426,8 @@ class $UserOwnershipsTable extends UserOwnerships
     purchaseCurrency,
     acquiredAt,
     notes,
+    userPhotoObversePath,
+    userPhotoReversePath,
     updatedAt,
   ];
   @override
@@ -2090,6 +2501,24 @@ class $UserOwnershipsTable extends UserOwnerships
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('user_photo_obverse_path')) {
+      context.handle(
+        _userPhotoObversePathMeta,
+        userPhotoObversePath.isAcceptableOrUnknown(
+          data['user_photo_obverse_path']!,
+          _userPhotoObversePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('user_photo_reverse_path')) {
+      context.handle(
+        _userPhotoReversePathMeta,
+        userPhotoReversePath.isAcceptableOrUnknown(
+          data['user_photo_reverse_path']!,
+          _userPhotoReversePathMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -2139,6 +2568,14 @@ class $UserOwnershipsTable extends UserOwnerships
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      userPhotoObversePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_photo_obverse_path'],
+      ),
+      userPhotoReversePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_photo_reverse_path'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -2162,6 +2599,8 @@ class UserOwnershipRow extends DataClass
   final String? purchaseCurrency;
   final int? acquiredAt;
   final String? notes;
+  final String? userPhotoObversePath;
+  final String? userPhotoReversePath;
   final int updatedAt;
   const UserOwnershipRow({
     required this.itemId,
@@ -2172,6 +2611,8 @@ class UserOwnershipRow extends DataClass
     this.purchaseCurrency,
     this.acquiredAt,
     this.notes,
+    this.userPhotoObversePath,
+    this.userPhotoReversePath,
     required this.updatedAt,
   });
   @override
@@ -2194,6 +2635,12 @@ class UserOwnershipRow extends DataClass
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || userPhotoObversePath != null) {
+      map['user_photo_obverse_path'] = Variable<String>(userPhotoObversePath);
+    }
+    if (!nullToAbsent || userPhotoReversePath != null) {
+      map['user_photo_reverse_path'] = Variable<String>(userPhotoReversePath);
     }
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
@@ -2219,6 +2666,12 @@ class UserOwnershipRow extends DataClass
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      userPhotoObversePath: userPhotoObversePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userPhotoObversePath),
+      userPhotoReversePath: userPhotoReversePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userPhotoReversePath),
       updatedAt: Value(updatedAt),
     );
   }
@@ -2237,6 +2690,12 @@ class UserOwnershipRow extends DataClass
       purchaseCurrency: serializer.fromJson<String?>(json['purchaseCurrency']),
       acquiredAt: serializer.fromJson<int?>(json['acquiredAt']),
       notes: serializer.fromJson<String?>(json['notes']),
+      userPhotoObversePath: serializer.fromJson<String?>(
+        json['userPhotoObversePath'],
+      ),
+      userPhotoReversePath: serializer.fromJson<String?>(
+        json['userPhotoReversePath'],
+      ),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -2252,6 +2711,8 @@ class UserOwnershipRow extends DataClass
       'purchaseCurrency': serializer.toJson<String?>(purchaseCurrency),
       'acquiredAt': serializer.toJson<int?>(acquiredAt),
       'notes': serializer.toJson<String?>(notes),
+      'userPhotoObversePath': serializer.toJson<String?>(userPhotoObversePath),
+      'userPhotoReversePath': serializer.toJson<String?>(userPhotoReversePath),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -2265,6 +2726,8 @@ class UserOwnershipRow extends DataClass
     Value<String?> purchaseCurrency = const Value.absent(),
     Value<int?> acquiredAt = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<String?> userPhotoObversePath = const Value.absent(),
+    Value<String?> userPhotoReversePath = const Value.absent(),
     int? updatedAt,
   }) => UserOwnershipRow(
     itemId: itemId ?? this.itemId,
@@ -2281,6 +2744,12 @@ class UserOwnershipRow extends DataClass
         : this.purchaseCurrency,
     acquiredAt: acquiredAt.present ? acquiredAt.value : this.acquiredAt,
     notes: notes.present ? notes.value : this.notes,
+    userPhotoObversePath: userPhotoObversePath.present
+        ? userPhotoObversePath.value
+        : this.userPhotoObversePath,
+    userPhotoReversePath: userPhotoReversePath.present
+        ? userPhotoReversePath.value
+        : this.userPhotoReversePath,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   UserOwnershipRow copyWithCompanion(UserOwnershipsCompanion data) {
@@ -2301,6 +2770,12 @@ class UserOwnershipRow extends DataClass
           ? data.acquiredAt.value
           : this.acquiredAt,
       notes: data.notes.present ? data.notes.value : this.notes,
+      userPhotoObversePath: data.userPhotoObversePath.present
+          ? data.userPhotoObversePath.value
+          : this.userPhotoObversePath,
+      userPhotoReversePath: data.userPhotoReversePath.present
+          ? data.userPhotoReversePath.value
+          : this.userPhotoReversePath,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -2316,6 +2791,8 @@ class UserOwnershipRow extends DataClass
           ..write('purchaseCurrency: $purchaseCurrency, ')
           ..write('acquiredAt: $acquiredAt, ')
           ..write('notes: $notes, ')
+          ..write('userPhotoObversePath: $userPhotoObversePath, ')
+          ..write('userPhotoReversePath: $userPhotoReversePath, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -2331,6 +2808,8 @@ class UserOwnershipRow extends DataClass
     purchaseCurrency,
     acquiredAt,
     notes,
+    userPhotoObversePath,
+    userPhotoReversePath,
     updatedAt,
   );
   @override
@@ -2345,6 +2824,8 @@ class UserOwnershipRow extends DataClass
           other.purchaseCurrency == this.purchaseCurrency &&
           other.acquiredAt == this.acquiredAt &&
           other.notes == this.notes &&
+          other.userPhotoObversePath == this.userPhotoObversePath &&
+          other.userPhotoReversePath == this.userPhotoReversePath &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -2357,6 +2838,8 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
   final Value<String?> purchaseCurrency;
   final Value<int?> acquiredAt;
   final Value<String?> notes;
+  final Value<String?> userPhotoObversePath;
+  final Value<String?> userPhotoReversePath;
   final Value<int> updatedAt;
   final Value<int> rowid;
   const UserOwnershipsCompanion({
@@ -2368,6 +2851,8 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
     this.purchaseCurrency = const Value.absent(),
     this.acquiredAt = const Value.absent(),
     this.notes = const Value.absent(),
+    this.userPhotoObversePath = const Value.absent(),
+    this.userPhotoReversePath = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2380,6 +2865,8 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
     this.purchaseCurrency = const Value.absent(),
     this.acquiredAt = const Value.absent(),
     this.notes = const Value.absent(),
+    this.userPhotoObversePath = const Value.absent(),
+    this.userPhotoReversePath = const Value.absent(),
     required int updatedAt,
     this.rowid = const Value.absent(),
   }) : itemId = Value(itemId),
@@ -2393,6 +2880,8 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
     Expression<String>? purchaseCurrency,
     Expression<int>? acquiredAt,
     Expression<String>? notes,
+    Expression<String>? userPhotoObversePath,
+    Expression<String>? userPhotoReversePath,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -2406,6 +2895,10 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
       if (purchaseCurrency != null) 'purchase_currency': purchaseCurrency,
       if (acquiredAt != null) 'acquired_at': acquiredAt,
       if (notes != null) 'notes': notes,
+      if (userPhotoObversePath != null)
+        'user_photo_obverse_path': userPhotoObversePath,
+      if (userPhotoReversePath != null)
+        'user_photo_reverse_path': userPhotoReversePath,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2420,6 +2913,8 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
     Value<String?>? purchaseCurrency,
     Value<int?>? acquiredAt,
     Value<String?>? notes,
+    Value<String?>? userPhotoObversePath,
+    Value<String?>? userPhotoReversePath,
     Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -2432,6 +2927,8 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
       purchaseCurrency: purchaseCurrency ?? this.purchaseCurrency,
       acquiredAt: acquiredAt ?? this.acquiredAt,
       notes: notes ?? this.notes,
+      userPhotoObversePath: userPhotoObversePath ?? this.userPhotoObversePath,
+      userPhotoReversePath: userPhotoReversePath ?? this.userPhotoReversePath,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2464,6 +2961,16 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (userPhotoObversePath.present) {
+      map['user_photo_obverse_path'] = Variable<String>(
+        userPhotoObversePath.value,
+      );
+    }
+    if (userPhotoReversePath.present) {
+      map['user_photo_reverse_path'] = Variable<String>(
+        userPhotoReversePath.value,
+      );
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -2484,7 +2991,217 @@ class UserOwnershipsCompanion extends UpdateCompanion<UserOwnershipRow> {
           ..write('purchaseCurrency: $purchaseCurrency, ')
           ..write('acquiredAt: $acquiredAt, ')
           ..write('notes: $notes, ')
+          ..write('userPhotoObversePath: $userPhotoObversePath, ')
+          ..write('userPhotoReversePath: $userPhotoReversePath, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CatalogMetaTable extends CatalogMeta
+    with TableInfo<$CatalogMetaTable, CatalogMetaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CatalogMetaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'catalog_meta';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CatalogMetaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  CatalogMetaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CatalogMetaRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $CatalogMetaTable createAlias(String alias) {
+    return $CatalogMetaTable(attachedDatabase, alias);
+  }
+}
+
+class CatalogMetaRow extends DataClass implements Insertable<CatalogMetaRow> {
+  final String key;
+  final String value;
+  const CatalogMetaRow({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  CatalogMetaCompanion toCompanion(bool nullToAbsent) {
+    return CatalogMetaCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory CatalogMetaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CatalogMetaRow(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  CatalogMetaRow copyWith({String? key, String? value}) =>
+      CatalogMetaRow(key: key ?? this.key, value: value ?? this.value);
+  CatalogMetaRow copyWithCompanion(CatalogMetaCompanion data) {
+    return CatalogMetaRow(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CatalogMetaRow(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CatalogMetaRow &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class CatalogMetaCompanion extends UpdateCompanion<CatalogMetaRow> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const CatalogMetaCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CatalogMetaCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<CatalogMetaRow> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CatalogMetaCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return CatalogMetaCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CatalogMetaCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2503,6 +3220,7 @@ abstract class _$EuroCoinsDatabase extends GeneratedDatabase {
     this,
   );
   late final $UserOwnershipsTable userOwnerships = $UserOwnershipsTable(this);
+  late final $CatalogMetaTable catalogMeta = $CatalogMetaTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2513,6 +3231,7 @@ abstract class _$EuroCoinsDatabase extends GeneratedDatabase {
     catalogItems,
     itemTranslations,
     userOwnerships,
+    catalogMeta,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3379,6 +4098,12 @@ typedef $$CatalogItemsTableCreateCompanionBuilder =
       Value<String?> themeKey,
       Value<int?> mintage,
       Value<String> extraAttributesJson,
+      Value<bool> isDeprecated,
+      Value<String?> referenceImageObverseUrl,
+      Value<String?> referenceImageReverseUrl,
+      Value<String?> referenceImageObverseAsset,
+      Value<String?> referenceImageReverseAsset,
+      Value<String?> referenceImageAttribution,
       Value<int> rowid,
     });
 typedef $$CatalogItemsTableUpdateCompanionBuilder =
@@ -3397,6 +4122,12 @@ typedef $$CatalogItemsTableUpdateCompanionBuilder =
       Value<String?> themeKey,
       Value<int?> mintage,
       Value<String> extraAttributesJson,
+      Value<bool> isDeprecated,
+      Value<String?> referenceImageObverseUrl,
+      Value<String?> referenceImageReverseUrl,
+      Value<String?> referenceImageObverseAsset,
+      Value<String?> referenceImageReverseAsset,
+      Value<String?> referenceImageAttribution,
       Value<int> rowid,
     });
 
@@ -3531,6 +4262,36 @@ class $$CatalogItemsTableFilterComposer
 
   ColumnFilters<String> get extraAttributesJson => $composableBuilder(
     column: $table.extraAttributesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDeprecated => $composableBuilder(
+    column: $table.isDeprecated,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceImageObverseUrl => $composableBuilder(
+    column: $table.referenceImageObverseUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceImageReverseUrl => $composableBuilder(
+    column: $table.referenceImageReverseUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceImageObverseAsset => $composableBuilder(
+    column: $table.referenceImageObverseAsset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceImageReverseAsset => $composableBuilder(
+    column: $table.referenceImageReverseAsset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceImageAttribution => $composableBuilder(
+    column: $table.referenceImageAttribution,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3675,6 +4436,36 @@ class $$CatalogItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDeprecated => $composableBuilder(
+    column: $table.isDeprecated,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceImageObverseUrl => $composableBuilder(
+    column: $table.referenceImageObverseUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceImageReverseUrl => $composableBuilder(
+    column: $table.referenceImageReverseUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceImageObverseAsset => $composableBuilder(
+    column: $table.referenceImageObverseAsset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceImageReverseAsset => $composableBuilder(
+    column: $table.referenceImageReverseAsset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceImageAttribution => $composableBuilder(
+    column: $table.referenceImageAttribution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CurrencySystemsTableOrderingComposer get currencySystemId {
     final $$CurrencySystemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3772,6 +4563,36 @@ class $$CatalogItemsTableAnnotationComposer
 
   GeneratedColumn<String> get extraAttributesJson => $composableBuilder(
     column: $table.extraAttributesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isDeprecated => $composableBuilder(
+    column: $table.isDeprecated,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceImageObverseUrl => $composableBuilder(
+    column: $table.referenceImageObverseUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceImageReverseUrl => $composableBuilder(
+    column: $table.referenceImageReverseUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceImageObverseAsset => $composableBuilder(
+    column: $table.referenceImageObverseAsset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceImageReverseAsset => $composableBuilder(
+    column: $table.referenceImageReverseAsset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceImageAttribution => $composableBuilder(
+    column: $table.referenceImageAttribution,
     builder: (column) => column,
   );
 
@@ -3895,6 +4716,14 @@ class $$CatalogItemsTableTableManager
                 Value<String?> themeKey = const Value.absent(),
                 Value<int?> mintage = const Value.absent(),
                 Value<String> extraAttributesJson = const Value.absent(),
+                Value<bool> isDeprecated = const Value.absent(),
+                Value<String?> referenceImageObverseUrl = const Value.absent(),
+                Value<String?> referenceImageReverseUrl = const Value.absent(),
+                Value<String?> referenceImageObverseAsset =
+                    const Value.absent(),
+                Value<String?> referenceImageReverseAsset =
+                    const Value.absent(),
+                Value<String?> referenceImageAttribution = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CatalogItemsCompanion(
                 id: id,
@@ -3911,6 +4740,12 @@ class $$CatalogItemsTableTableManager
                 themeKey: themeKey,
                 mintage: mintage,
                 extraAttributesJson: extraAttributesJson,
+                isDeprecated: isDeprecated,
+                referenceImageObverseUrl: referenceImageObverseUrl,
+                referenceImageReverseUrl: referenceImageReverseUrl,
+                referenceImageObverseAsset: referenceImageObverseAsset,
+                referenceImageReverseAsset: referenceImageReverseAsset,
+                referenceImageAttribution: referenceImageAttribution,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3929,6 +4764,14 @@ class $$CatalogItemsTableTableManager
                 Value<String?> themeKey = const Value.absent(),
                 Value<int?> mintage = const Value.absent(),
                 Value<String> extraAttributesJson = const Value.absent(),
+                Value<bool> isDeprecated = const Value.absent(),
+                Value<String?> referenceImageObverseUrl = const Value.absent(),
+                Value<String?> referenceImageReverseUrl = const Value.absent(),
+                Value<String?> referenceImageObverseAsset =
+                    const Value.absent(),
+                Value<String?> referenceImageReverseAsset =
+                    const Value.absent(),
+                Value<String?> referenceImageAttribution = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CatalogItemsCompanion.insert(
                 id: id,
@@ -3945,6 +4788,12 @@ class $$CatalogItemsTableTableManager
                 themeKey: themeKey,
                 mintage: mintage,
                 extraAttributesJson: extraAttributesJson,
+                isDeprecated: isDeprecated,
+                referenceImageObverseUrl: referenceImageObverseUrl,
+                referenceImageReverseUrl: referenceImageReverseUrl,
+                referenceImageObverseAsset: referenceImageObverseAsset,
+                referenceImageReverseAsset: referenceImageReverseAsset,
+                referenceImageAttribution: referenceImageAttribution,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4250,6 +5099,8 @@ typedef $$UserOwnershipsTableCreateCompanionBuilder =
       Value<String?> purchaseCurrency,
       Value<int?> acquiredAt,
       Value<String?> notes,
+      Value<String?> userPhotoObversePath,
+      Value<String?> userPhotoReversePath,
       required int updatedAt,
       Value<int> rowid,
     });
@@ -4263,6 +5114,8 @@ typedef $$UserOwnershipsTableUpdateCompanionBuilder =
       Value<String?> purchaseCurrency,
       Value<int?> acquiredAt,
       Value<String?> notes,
+      Value<String?> userPhotoObversePath,
+      Value<String?> userPhotoReversePath,
       Value<int> updatedAt,
       Value<int> rowid,
     });
@@ -4343,6 +5196,16 @@ class $$UserOwnershipsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get userPhotoObversePath => $composableBuilder(
+    column: $table.userPhotoObversePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userPhotoReversePath => $composableBuilder(
+    column: $table.userPhotoReversePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
@@ -4416,6 +5279,16 @@ class $$UserOwnershipsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userPhotoObversePath => $composableBuilder(
+    column: $table.userPhotoObversePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userPhotoReversePath => $composableBuilder(
+    column: $table.userPhotoReversePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4483,6 +5356,16 @@ class $$UserOwnershipsTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get userPhotoObversePath => $composableBuilder(
+    column: $table.userPhotoObversePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get userPhotoReversePath => $composableBuilder(
+    column: $table.userPhotoReversePath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
@@ -4548,6 +5431,8 @@ class $$UserOwnershipsTableTableManager
                 Value<String?> purchaseCurrency = const Value.absent(),
                 Value<int?> acquiredAt = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> userPhotoObversePath = const Value.absent(),
+                Value<String?> userPhotoReversePath = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserOwnershipsCompanion(
@@ -4559,6 +5444,8 @@ class $$UserOwnershipsTableTableManager
                 purchaseCurrency: purchaseCurrency,
                 acquiredAt: acquiredAt,
                 notes: notes,
+                userPhotoObversePath: userPhotoObversePath,
+                userPhotoReversePath: userPhotoReversePath,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -4572,6 +5459,8 @@ class $$UserOwnershipsTableTableManager
                 Value<String?> purchaseCurrency = const Value.absent(),
                 Value<int?> acquiredAt = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> userPhotoObversePath = const Value.absent(),
+                Value<String?> userPhotoReversePath = const Value.absent(),
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => UserOwnershipsCompanion.insert(
@@ -4583,6 +5472,8 @@ class $$UserOwnershipsTableTableManager
                 purchaseCurrency: purchaseCurrency,
                 acquiredAt: acquiredAt,
                 notes: notes,
+                userPhotoObversePath: userPhotoObversePath,
+                userPhotoReversePath: userPhotoReversePath,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -4651,6 +5542,159 @@ typedef $$UserOwnershipsTableProcessedTableManager =
       UserOwnershipRow,
       PrefetchHooks Function({bool itemId})
     >;
+typedef $$CatalogMetaTableCreateCompanionBuilder =
+    CatalogMetaCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$CatalogMetaTableUpdateCompanionBuilder =
+    CatalogMetaCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$CatalogMetaTableFilterComposer
+    extends Composer<_$EuroCoinsDatabase, $CatalogMetaTable> {
+  $$CatalogMetaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CatalogMetaTableOrderingComposer
+    extends Composer<_$EuroCoinsDatabase, $CatalogMetaTable> {
+  $$CatalogMetaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CatalogMetaTableAnnotationComposer
+    extends Composer<_$EuroCoinsDatabase, $CatalogMetaTable> {
+  $$CatalogMetaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$CatalogMetaTableTableManager
+    extends
+        RootTableManager<
+          _$EuroCoinsDatabase,
+          $CatalogMetaTable,
+          CatalogMetaRow,
+          $$CatalogMetaTableFilterComposer,
+          $$CatalogMetaTableOrderingComposer,
+          $$CatalogMetaTableAnnotationComposer,
+          $$CatalogMetaTableCreateCompanionBuilder,
+          $$CatalogMetaTableUpdateCompanionBuilder,
+          (
+            CatalogMetaRow,
+            BaseReferences<
+              _$EuroCoinsDatabase,
+              $CatalogMetaTable,
+              CatalogMetaRow
+            >,
+          ),
+          CatalogMetaRow,
+          PrefetchHooks Function()
+        > {
+  $$CatalogMetaTableTableManager(
+    _$EuroCoinsDatabase db,
+    $CatalogMetaTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CatalogMetaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CatalogMetaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CatalogMetaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => CatalogMetaCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => CatalogMetaCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CatalogMetaTable, CatalogMetaRow>(table),
+                  BaseReferences<
+                    _$EuroCoinsDatabase,
+                    $CatalogMetaTable,
+                    CatalogMetaRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CatalogMetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$EuroCoinsDatabase,
+      $CatalogMetaTable,
+      CatalogMetaRow,
+      $$CatalogMetaTableFilterComposer,
+      $$CatalogMetaTableOrderingComposer,
+      $$CatalogMetaTableAnnotationComposer,
+      $$CatalogMetaTableCreateCompanionBuilder,
+      $$CatalogMetaTableUpdateCompanionBuilder,
+      (
+        CatalogMetaRow,
+        BaseReferences<_$EuroCoinsDatabase, $CatalogMetaTable, CatalogMetaRow>,
+      ),
+      CatalogMetaRow,
+      PrefetchHooks Function()
+    >;
 
 class $EuroCoinsDatabaseManager {
   final _$EuroCoinsDatabase _db;
@@ -4665,4 +5709,6 @@ class $EuroCoinsDatabaseManager {
       $$ItemTranslationsTableTableManager(_db, _db.itemTranslations);
   $$UserOwnershipsTableTableManager get userOwnerships =>
       $$UserOwnershipsTableTableManager(_db, _db.userOwnerships);
+  $$CatalogMetaTableTableManager get catalogMeta =>
+      $$CatalogMetaTableTableManager(_db, _db.catalogMeta);
 }

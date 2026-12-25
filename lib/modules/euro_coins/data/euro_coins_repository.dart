@@ -5,20 +5,36 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/domain/collection_item.dart';
+import '../../../core/domain/collection_module.dart';
 import '../../../core/domain/filter_spec.dart';
 import '../../../core/domain/module_stats.dart';
 import '../../../core/domain/ownership_state.dart';
+import '../l10n/euro_coins_l10n.dart';
+import 'euro_coins_catalog_loader.dart';
 import 'euro_coins_database.dart';
 import 'euro_coins_seed.dart';
 
-/// Persistence, FTS5 search, filtering, stats, and reactive stream layer for
-/// the Euro Coins collection module.
+/// Persistence, FTS5 search, filtering, stats, catalog sync, backup restore,
+/// and reactive stream layer for the Euro Coins collection module.
 class EuroCoinsRepository {
-  EuroCoinsRepository({this.moduleId = 'euro_coins'});
+  EuroCoinsRepository({
+    this.moduleId = 'euro_coins',
+    this._catalogOverride,
+    this._catalogJsonOverride,
+    this._catalogAssetPath = EuroCoinsCatalogLoader.defaultAssetPath,
+    this._localization,
+    this._includeDeprecated = false,
+  });
 
   final String moduleId;
+  final EuroCoinsCatalogData? _catalogOverride;
+  final String? _catalogJsonOverride;
+  final String _catalogAssetPath;
+  final EuroCoinsLocalizationProvider? _localization;
 
   EuroCoinsDatabase? _db;
+  String? _activeCatalogVersion;
+  bool _includeDeprecated;
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   static final RegExp _nonWordPattern = RegExp(
@@ -26,14 +42,29 @@ class EuroCoinsRepository {
     unicode: true,
   );
 
+  /// Whether deprecated catalog entries without user data appear in queries/stats.
+  bool get includeDeprecated => _includeDeprecated;
+
+  /// Version of the most recently synced or stored catalog, if initialized.
+  String? get activeCatalogVersion => _activeCatalogVersion;
+
+  /// Updates whether deprecated items without user data are shown, notifying
+  /// active streams immediately when the value changes.
+  void setIncludeDeprecated(bool value) {
+    if (_includeDeprecated == value) return;
+    _includeDeprecated = value;
+    _notifyChanged();
+  }
+
   /// Initializes the repository with an isolated Drift [QueryExecutor].
   Future<void> initialize({required QueryExecutor executor}) async {
     if (_db != null) {
       await _db!.close();
     }
     _db = EuroCoinsDatabase(executor);
-    // Ensure schema creation and PRAGMA foreign_keys = ON execute promptly.
+    // Ensure schema creation/migration and PRAGMA foreign_keys = ON run promptly.
     await _db!.customSelect('SELECT 1').get();
+    _activeCatalogVersion = await getStoredCatalogVersion();
   }
 
   /// Exposed for diagnostics/tests needing direct Drift table access.
@@ -47,10 +78,49 @@ class EuroCoinsRepository {
     return db;
   }
 
-  /// Idempotently seeds currency, issuers, translations, catalog items, and FTS5.
-  Future<void> seedIfEmpty() async {
+  /// Reads `catalog_meta['catalog_version']` if present.
+  Future<String?> getStoredCatalogVersion() async {
     final db = _requireDb();
-    await EuroCoinsSeed.seedIfEmpty(db);
+    final row = await (db.select(db.catalogMeta)
+          ..where(
+            (t) => t.key.equals(EuroCoinsCatalogLoader.metaCatalogVersionKey),
+          ))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  /// Idempotently loads and syncs the versioned JSON catalog into SQLite.
+  Future<void> seedIfEmpty({
+    EuroCoinsLocalizationProvider? localization,
+    EuroCoinsCatalogData? catalogOverride,
+    String? catalogJsonOverride,
+    String? catalogAssetPath,
+  }) async {
+    final db = _requireDb();
+    final catalog = await EuroCoinsSeed.seedIfEmpty(
+      db,
+      localization: localization ?? _localization,
+      catalogOverride: catalogOverride ?? _catalogOverride,
+      catalogJsonOverride: catalogJsonOverride ?? _catalogJsonOverride,
+      assetPath: catalogAssetPath ?? _catalogAssetPath,
+    );
+    _activeCatalogVersion = catalog.catalogVersion;
+    _notifyChanged();
+  }
+
+  /// Synchronizes an already parsed [EuroCoinsCatalogData] bundle into SQLite
+  /// and registers its translations into [localization].
+  Future<void> syncCatalogData(
+    EuroCoinsCatalogData catalog,
+    EuroCoinsLocalizationProvider localization,
+  ) async {
+    final db = _requireDb();
+    await EuroCoinsCatalogLoader.syncCatalog(
+      db: db,
+      catalog: catalog,
+      localization: localization,
+    );
+    _activeCatalogVersion = catalog.catalogVersion;
     _notifyChanged();
   }
 
@@ -121,6 +191,10 @@ class EuroCoinsRepository {
     }
 
     final whereParts = <String>[];
+
+    if (!_includeDeprecated) {
+      whereParts.add(_visibleItemClause);
+    }
 
     final ftsQuery = sanitizeFtsQuery(query.searchText);
     if (ftsQuery.isNotEmpty) {
@@ -207,12 +281,14 @@ class EuroCoinsRepository {
   }
 
   /// Reactive stream emitting the current query results immediately and after
-  /// every write (`seedIfEmpty`, `upsertOwnership`, `resetUserData`).
+  /// every write (`seedIfEmpty`, `syncCatalogData`, `upsertOwnership`,
+  /// `importData`, `resetUserData`, `setIncludeDeprecated`).
   Stream<List<CollectionItem>> watchItems(FilterQuery query) {
     return _watchQuery(() => queryItems(query));
   }
 
-  /// Fetches a single catalog item and its current ownership metadata.
+  /// Fetches a single catalog item and its current ownership metadata,
+  /// including deprecated entries so detail screens and migrations can inspect them.
   Future<CollectionItem?> getItemById(String itemId) async {
     final db = _requireDb();
     final rows = await db
@@ -230,8 +306,8 @@ class EuroCoinsRepository {
     return _rowToCollectionItem(rows.first);
   }
 
-  /// Inserts or updates ownership metadata and refreshes FTS5 so personal notes
-  /// become immediately searchable.
+  /// Inserts or updates ownership metadata (including local user photo paths)
+  /// and refreshes FTS5 so personal notes become immediately searchable.
   Future<void> upsertOwnership(String itemId, ItemOwnership ownership) async {
     final db = _requireDb();
     await db
@@ -244,8 +320,12 @@ class EuroCoinsRepository {
             conditionGrade: Value(ownership.conditionGrade?.storageKey),
             purchasePriceMinor: Value(ownership.purchasePriceMinor),
             purchaseCurrency: Value(ownership.purchaseCurrency),
-            acquiredAt: Value(ownership.acquiredAt?.toUtc().millisecondsSinceEpoch),
+            acquiredAt: Value(
+              ownership.acquiredAt?.toUtc().millisecondsSinceEpoch,
+            ),
             notes: Value(ownership.notes),
+            userPhotoObversePath: Value(ownership.userPhotoObversePath),
+            userPhotoReversePath: Value(ownership.userPhotoReversePath),
             updatedAt: ownership.updatedAt.toUtc().millisecondsSinceEpoch,
           ),
         );
@@ -256,6 +336,7 @@ class EuroCoinsRepository {
   /// Computes total and per-issuer completion statistics from SQLite.
   Future<ModuleStats> getStats() async {
     final db = _requireDb();
+    final whereClause = _includeDeprecated ? '' : 'WHERE $_visibleItemClause ';
     final rows = await db
         .customSelect(
           'SELECT '
@@ -269,6 +350,7 @@ class EuroCoinsRepository {
           'FROM catalog_items ci '
           'INNER JOIN issuers i ON i.id = ci.issuer_id '
           'LEFT JOIN user_ownerships uo ON uo.item_id = ci.id '
+          '$whereClause'
           'GROUP BY ci.issuer_id, i.name_key '
           'ORDER BY ci.issuer_id ASC',
         )
@@ -322,17 +404,21 @@ class EuroCoinsRepository {
     return _watchQuery(getStats);
   }
 
-  /// Exports user ownership data and summary stats as a portable JSON map.
+  /// Exports user ownership data (including photo paths) and summary stats as
+  /// a portable JSON map compatible with both v1 and v2 backup readers.
   Future<Map<String, dynamic>> exportData() async {
     final db = _requireDb();
     final rows = await (db.select(
       db.userOwnerships,
     )..orderBy([(t) => OrderingTerm.asc(t.itemId)])).get();
     final stats = await getStats();
+    final catalogVersion = _activeCatalogVersion ?? await getStoredCatalogVersion();
 
     return {
+      'module': moduleId,
       'moduleId': moduleId,
       'schemaVersion': db.schemaVersion,
+      'catalogVersion': catalogVersion,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'ownerships': [
         for (final row in rows)
@@ -350,6 +436,129 @@ class EuroCoinsRepository {
         'completionRatio': stats.completionRatio,
       },
     };
+  }
+
+  /// Restores user ownership metadata from a JSON backup payload without
+  /// failing on unknown item IDs.
+  Future<ImportResult> importData(
+    Map<String, dynamic> payload, {
+    bool merge = true,
+  }) async {
+    final db = _requireDb();
+    final payloadModule =
+        (payload['module'] as String?) ?? (payload['moduleId'] as String?);
+    if (payloadModule != null && payloadModule != moduleId) {
+      return ImportResult(
+        importedCount: 0,
+        updatedCount: 0,
+        skippedCount: 0,
+        warnings: [
+          'Payload belongs to module "$payloadModule", expected "$moduleId".',
+        ],
+      );
+    }
+
+    final rawList = payload['ownerships'] ?? payload['items'];
+    if (rawList is! List) {
+      return const ImportResult(
+        importedCount: 0,
+        updatedCount: 0,
+        skippedCount: 0,
+        warnings: ['Backup payload does not contain an ownerships/items list.'],
+      );
+    }
+
+    final catalogRows = await db.customSelect('SELECT id FROM catalog_items').get();
+    final knownItemIds = catalogRows.map((r) => r.read<String>('id')).toSet();
+
+    final existingRows = await db.select(db.userOwnerships).get();
+    final existingOwnershipIds = existingRows.map((r) => r.itemId).toSet();
+    final previouslyNotedIds = existingRows
+        .where((r) => r.notes != null && r.notes!.trim().isNotEmpty)
+        .map((r) => r.itemId)
+        .toSet();
+
+    var importedCount = 0;
+    var updatedCount = 0;
+    var skippedCount = 0;
+    final warnings = <String>[];
+    final idsToReindex = <String>{};
+
+    await db.transaction(() async {
+      final activeIds = merge ? Set<String>.from(existingOwnershipIds) : <String>{};
+      if (!merge) {
+        await db.delete(db.userOwnerships).go();
+        idsToReindex.addAll(previouslyNotedIds);
+      }
+
+      for (var i = 0; i < rawList.length; i++) {
+        final rawEntry = rawList[i];
+        if (rawEntry is! Map) {
+          skippedCount++;
+          warnings.add('Entry #$i skipped: expected a JSON object.');
+          continue;
+        }
+        final entry = rawEntry.map((k, v) => MapEntry(k.toString(), v));
+        final itemId =
+            (entry['itemId'] as String?) ?? (entry['id'] as String?);
+        if (itemId == null || itemId.trim().isEmpty) {
+          skippedCount++;
+          warnings.add('Entry #$i skipped: missing itemId.');
+          continue;
+        }
+        if (!knownItemIds.contains(itemId)) {
+          skippedCount++;
+          warnings.add('Skipped unknown item ID "$itemId".');
+          continue;
+        }
+
+        final rawOwnership = entry['ownership'];
+        final ownershipMap = rawOwnership is Map
+            ? rawOwnership.map((k, v) => MapEntry(k.toString(), v))
+            : entry;
+        final ownership = ItemOwnership.fromJson(ownershipMap);
+
+        await db
+            .into(db.userOwnerships)
+            .insertOnConflictUpdate(
+              UserOwnershipsCompanion.insert(
+                itemId: itemId,
+                status: Value(ownership.status.storageKey),
+                quantity: Value(ownership.quantity),
+                conditionGrade: Value(ownership.conditionGrade?.storageKey),
+                purchasePriceMinor: Value(ownership.purchasePriceMinor),
+                purchaseCurrency: Value(ownership.purchaseCurrency),
+                acquiredAt: Value(
+                  ownership.acquiredAt?.toUtc().millisecondsSinceEpoch,
+                ),
+                notes: Value(ownership.notes),
+                userPhotoObversePath: Value(ownership.userPhotoObversePath),
+                userPhotoReversePath: Value(ownership.userPhotoReversePath),
+                updatedAt: ownership.updatedAt.toUtc().millisecondsSinceEpoch,
+              ),
+            );
+
+        if (activeIds.contains(itemId)) {
+          updatedCount++;
+        } else {
+          importedCount++;
+          activeIds.add(itemId);
+        }
+        idsToReindex.add(itemId);
+      }
+    });
+
+    for (final itemId in idsToReindex) {
+      await db.reindexItemFromDb(itemId);
+    }
+    _notifyChanged();
+
+    return ImportResult(
+      importedCount: importedCount,
+      updatedCount: updatedCount,
+      skippedCount: skippedCount,
+      warnings: List.unmodifiable(warnings),
+    );
   }
 
   /// Clears all user ownership records, removes indexed personal notes from FTS5,
@@ -594,6 +803,16 @@ class EuroCoinsRepository {
     final themeKey = row.readNullable<String>('theme_key');
     final mintage = row.readNullable<int>('mintage');
     final extraRaw = row.read<String>('extra_attributes_json');
+    final rawDeprecated = row.data['is_deprecated'];
+    final isDeprecated = rawDeprecated == true || rawDeprecated == 1;
+
+    final referenceMedia = ItemReferenceMedia(
+      obverseUrl: row.readNullable<String>('ref_obverse_url'),
+      reverseUrl: row.readNullable<String>('ref_reverse_url'),
+      obverseAsset: row.readNullable<String>('ref_obverse_asset'),
+      reverseAsset: row.readNullable<String>('ref_reverse_asset'),
+      attribution: row.readNullable<String>('ref_attribution'),
+    );
 
     final ownershipItemId = row.readNullable<String>('uo_item_id');
     final ownership = ownershipItemId == null
@@ -607,8 +826,7 @@ class EuroCoinsRepository {
               row.readNullable<String>('uo_condition_grade'),
             ),
             purchasePriceMinor: row.readNullable<int>('uo_purchase_price_minor'),
-            purchaseCurrency:
-                row.readNullable<String>('uo_purchase_currency') ?? 'EUR',
+            purchaseCurrency: row.readNullable<String>('uo_purchase_currency'),
             acquiredAt: switch (row.readNullable<int>('uo_acquired_at')) {
               final millis? => DateTime.fromMillisecondsSinceEpoch(
                 millis,
@@ -617,6 +835,12 @@ class EuroCoinsRepository {
               null => null,
             },
             notes: row.readNullable<String>('uo_notes'),
+            userPhotoObversePath: row.readNullable<String>(
+              'uo_photo_obverse_path',
+            ),
+            userPhotoReversePath: row.readNullable<String>(
+              'uo_photo_reverse_path',
+            ),
             updatedAt: DateTime.fromMillisecondsSinceEpoch(
               row.readNullable<int>('uo_updated_at') ?? 0,
               isUtc: true,
@@ -653,6 +877,8 @@ class EuroCoinsRepository {
         'currency',
       },
       ownership: ownership,
+      referenceMedia: referenceMedia,
+      isDeprecated: isDeprecated,
       extraAttributes: extraAttributes,
     );
   }
@@ -663,11 +889,13 @@ class EuroCoinsRepository {
       quantity: row.quantity,
       conditionGrade: ConditionGrade.fromStorageKey(row.conditionGrade),
       purchasePriceMinor: row.purchasePriceMinor,
-      purchaseCurrency: row.purchaseCurrency ?? 'EUR',
+      purchaseCurrency: row.purchaseCurrency,
       acquiredAt: row.acquiredAt == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(row.acquiredAt!, isUtc: true),
       notes: row.notes,
+      userPhotoObversePath: row.userPhotoObversePath,
+      userPhotoReversePath: row.userPhotoReversePath,
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
         row.updatedAt,
         isUtc: true,
@@ -697,6 +925,19 @@ class EuroCoinsRepository {
     return value.startsWith(prefix) ? value.substring(prefix.length) : value;
   }
 
+  static const String _visibleItemClause =
+      '('
+      '  ci.is_deprecated = 0 '
+      "  OR COALESCE(uo.status, 'missing') != 'missing' "
+      '  OR COALESCE(uo.quantity, 0) > 0 '
+      '  OR uo.condition_grade IS NOT NULL '
+      '  OR uo.purchase_price_minor IS NOT NULL '
+      '  OR uo.acquired_at IS NOT NULL '
+      "  OR (uo.notes IS NOT NULL AND TRIM(uo.notes) != '') "
+      "  OR (uo.user_photo_obverse_path IS NOT NULL AND uo.user_photo_obverse_path != '') "
+      "  OR (uo.user_photo_reverse_path IS NOT NULL AND uo.user_photo_reverse_path != '')"
+      ')';
+
   static const String _baseSelectColumns =
       'SELECT '
       '  ci.id AS id, '
@@ -712,6 +953,12 @@ class EuroCoinsRepository {
       '  ci.theme_key AS theme_key, '
       '  ci.mintage AS mintage, '
       '  ci.extra_attributes_json AS extra_attributes_json, '
+      '  ci.is_deprecated AS is_deprecated, '
+      '  ci.reference_image_obverse_url AS ref_obverse_url, '
+      '  ci.reference_image_reverse_url AS ref_reverse_url, '
+      '  ci.reference_image_obverse_asset AS ref_obverse_asset, '
+      '  ci.reference_image_reverse_asset AS ref_reverse_asset, '
+      '  ci.reference_image_attribution AS ref_attribution, '
       '  uo.item_id AS uo_item_id, '
       '  uo.status AS uo_status, '
       '  uo.quantity AS uo_quantity, '
@@ -720,5 +967,7 @@ class EuroCoinsRepository {
       '  uo.purchase_currency AS uo_purchase_currency, '
       '  uo.acquired_at AS uo_acquired_at, '
       '  uo.notes AS uo_notes, '
+      '  uo.user_photo_obverse_path AS uo_photo_obverse_path, '
+      '  uo.user_photo_reverse_path AS uo_photo_reverse_path, '
       '  uo.updated_at AS uo_updated_at';
 }

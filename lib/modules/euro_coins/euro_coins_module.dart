@@ -4,38 +4,75 @@ import '../../core/domain/collection_item.dart';
 import '../../core/domain/collection_module.dart';
 import '../../core/domain/field_schema.dart';
 import '../../core/domain/filter_spec.dart';
+import '../../core/domain/module_scanner.dart';
+import '../../core/domain/module_settings.dart';
 import '../../core/domain/module_stats.dart';
 import '../../core/domain/ownership_state.dart';
 import '../../core/localization/module_localization.dart';
+import 'data/euro_coins_catalog_loader.dart';
 import 'data/euro_coins_repository.dart';
 import 'data/euro_coins_seed.dart';
 import 'domain/numismatic_models.dart';
 import 'l10n/euro_coins_l10n.dart';
+import 'scanner/euro_coins_scanner.dart';
 
 /// Independent plugin module cataloging Eurozone and microstate coins.
 class EuroCoinsModule implements CollectionModule {
   EuroCoinsModule({
     EuroCoinsRepository? repository,
     EuroCoinsLocalizationProvider? localizationProvider,
-  }) : _repository = repository ?? EuroCoinsRepository(moduleId: moduleId),
-       _localization = localizationProvider ?? EuroCoinsLocalizationProvider();
+    EuroCoinsCatalogData? catalogOverride,
+    String? catalogJsonOverride,
+    String catalogAssetPath = EuroCoinsCatalogLoader.defaultAssetPath,
+  }) : _localization = localizationProvider ?? EuroCoinsLocalizationProvider(),
+       _catalogOverride = catalogOverride,
+       _catalogJsonOverride = catalogJsonOverride,
+       _catalogAssetPath = catalogAssetPath,
+       _repository =
+           repository ??
+           EuroCoinsRepository(
+             moduleId: moduleId,
+             catalogOverride: catalogOverride,
+             catalogJsonOverride: catalogJsonOverride,
+             catalogAssetPath: catalogAssetPath,
+           ) {
+    _scanner = AssistedStubEuroCoinsScanner(repository: _repository);
+  }
 
   static const String moduleId = 'euro_coins';
+  static const String moduleVersion = '2.0.0';
+  static const String defaultCatalogVersion = '2.0.0';
+
+  static const String settingRequireReversePhoto = 'require_reverse_photo';
+  static const String settingShowDeprecatedItems = 'show_deprecated_items';
+  static const String settingDefaultCurrency = 'default_currency';
+
+  static const Set<String> supportedCurrencies = {'EUR', 'USD', 'GBP', 'CHF'};
 
   final EuroCoinsRepository _repository;
   final EuroCoinsLocalizationProvider _localization;
+  final EuroCoinsCatalogData? _catalogOverride;
+  final String? _catalogJsonOverride;
+  final String _catalogAssetPath;
+  late final AssistedStubEuroCoinsScanner _scanner;
+
+  bool _requireReversePhoto = false;
+  bool _showDeprecatedItems = false;
+  String _defaultCurrency = 'EUR';
 
   @override
-  final ModuleMetadata metadata = const ModuleMetadata(
+  ModuleMetadata get metadata => ModuleMetadata(
     id: moduleId,
-    version: '1.0.0',
+    version: moduleVersion,
     author: 'Digital Archive Team',
     titleKey: 'euro.module.title',
     descriptionKey: 'euro.module.description',
     iconName: 'monetization_on',
     categoryFieldId: 'issuer',
     dbFileName: 'module_euro_coins.sqlite',
-    extensionCapabilities: ['ancient_coins', 'world_coins', 'banknotes'],
+    defaultCurrencyCode: _defaultCurrency,
+    catalogVersion: _repository.activeCatalogVersion ?? defaultCatalogVersion,
+    extensionCapabilities: const ['ancient_coins', 'world_coins', 'banknotes'],
   );
 
   @override
@@ -128,6 +165,57 @@ class EuroCoinsModule implements CollectionModule {
     ),
   ];
 
+  static final List<FilterOption> _issuerOptions = List.unmodifiable([
+    for (final issuerId in EuroCoinsSeed.issuersIds)
+      FilterOption(value: issuerId, labelKey: 'euro.issuer.$issuerId'),
+  ]);
+
+  static final List<FilterOption> _denominationOptions = List.unmodifiable([
+    for (final denom in EuroCoinsSeed.standardDenominations)
+      FilterOption(value: denom.toString(), labelKey: 'euro.denom.$denom'),
+  ]);
+
+  static final List<FilterOption> _issueTypeOptions = List.unmodifiable([
+    for (final type in EuroIssueType.values)
+      FilterOption(
+        value: type.storageKey,
+        labelKey: 'euro.issue_type.${type.storageKey}',
+      ),
+  ]);
+
+  static final List<FilterOption> _mintmarkOptions = List.unmodifiable([
+    for (final mark in EuroCoinsSeed.activeMintmarks)
+      FilterOption(value: mark, labelKey: 'euro.mintmark.$mark'),
+  ]);
+
+  static final List<ScannerFieldSpec> _assistedScannerFields = List.unmodifiable([
+    ScannerFieldSpec(
+      fieldId: 'issuer',
+      labelKey: 'euro.field.issuer',
+      options: _issuerOptions,
+    ),
+    ScannerFieldSpec(
+      fieldId: 'denomination',
+      labelKey: 'euro.field.denomination',
+      options: _denominationOptions,
+    ),
+    ScannerFieldSpec(
+      fieldId: 'issueType',
+      labelKey: 'euro.field.issue_type',
+      options: _issueTypeOptions,
+    ),
+    const ScannerFieldSpec(
+      fieldId: 'year',
+      labelKey: 'euro.field.year',
+      isInteger: true,
+    ),
+    ScannerFieldSpec(
+      fieldId: 'mintmark',
+      labelKey: 'euro.field.mintmark',
+      options: _mintmarkOptions,
+    ),
+  ]);
+
   @override
   late final List<FilterDefinition> supportedFilters = List.unmodifiable([
     FilterDefinition(
@@ -135,23 +223,14 @@ class EuroCoinsModule implements CollectionModule {
       fieldId: 'issuer',
       labelKey: 'euro.filter.issuer',
       kind: FilterKind.multiSelect,
-      options: [
-        for (final issuer in EuroCoinsSeed.issuers)
-          FilterOption(value: issuer.id, labelKey: issuer.nameKey),
-      ],
+      options: _issuerOptions,
     ),
     FilterDefinition(
       id: 'denomination',
       fieldId: 'denomination',
       labelKey: 'euro.filter.denomination',
       kind: FilterKind.multiSelect,
-      options: [
-        for (final denom in EuroCoinsSeed.standardDenominations)
-          FilterOption(
-            value: denom.toString(),
-            labelKey: 'euro.denom.$denom',
-          ),
-      ],
+      options: _denominationOptions,
     ),
     FilterDefinition(
       id: 'issueType',
@@ -159,13 +238,7 @@ class EuroCoinsModule implements CollectionModule {
       labelKey: 'euro.filter.issue_type',
       kind: FilterKind.singleSelect,
       quickFilter: true,
-      options: [
-        for (final type in EuroIssueType.values)
-          FilterOption(
-            value: type.storageKey,
-            labelKey: 'euro.issue_type.${type.storageKey}',
-          ),
-      ],
+      options: _issueTypeOptions,
     ),
     const FilterDefinition(
       id: 'year',
@@ -180,10 +253,7 @@ class EuroCoinsModule implements CollectionModule {
       fieldId: 'mintmark',
       labelKey: 'euro.filter.mintmark',
       kind: FilterKind.multiSelect,
-      options: [
-        for (final mark in EuroCoinsSeed.activeMintmarks)
-          FilterOption(value: mark, labelKey: 'euro.mintmark.$mark'),
-      ],
+      options: _mintmarkOptions,
     ),
     const FilterDefinition(
       id: 'ownership',
@@ -229,6 +299,75 @@ class EuroCoinsModule implements CollectionModule {
   ];
 
   @override
+  ModuleScannerCapability get scannerCapability => ModuleScannerCapability(
+    scanner: _scanner,
+    maskShape: ScanMaskShape.circular,
+    supportsReversePhoto: true,
+    requiresReversePhoto: _requireReversePhoto,
+    noticeKey: AssistedStubEuroCoinsScanner.noticeKey,
+    assistedFields: _assistedScannerFields,
+  );
+
+  @override
+  final List<ModuleSettingDefinition> settingsSchema = const [
+    ModuleSettingDefinition(
+      key: settingRequireReversePhoto,
+      labelKey: 'euro.setting.require_reverse_photo',
+      descriptionKey: 'euro.setting.require_reverse_photo_desc',
+      type: ModuleSettingType.boolean,
+      defaultValue: false,
+    ),
+    ModuleSettingDefinition(
+      key: settingShowDeprecatedItems,
+      labelKey: 'euro.setting.show_deprecated_items',
+      descriptionKey: 'euro.setting.show_deprecated_items_desc',
+      type: ModuleSettingType.boolean,
+      defaultValue: false,
+    ),
+    ModuleSettingDefinition(
+      key: settingDefaultCurrency,
+      labelKey: 'euro.setting.default_currency',
+      descriptionKey: 'euro.setting.default_currency_desc',
+      type: ModuleSettingType.singleChoice,
+      defaultValue: 'EUR',
+      options: [
+        ModuleSettingOption(value: 'EUR', labelKey: 'euro.currency.eur'),
+        ModuleSettingOption(value: 'USD', labelKey: 'euro.currency.usd'),
+        ModuleSettingOption(value: 'GBP', labelKey: 'euro.currency.gbp'),
+        ModuleSettingOption(value: 'CHF', labelKey: 'euro.currency.chf'),
+      ],
+    ),
+  ];
+
+  @override
+  Map<String, Object?> get currentSettings => Map.unmodifiable({
+    settingRequireReversePhoto: _requireReversePhoto,
+    settingShowDeprecatedItems: _showDeprecatedItems,
+    settingDefaultCurrency: _defaultCurrency,
+  });
+
+  @override
+  Future<void> applySetting(String key, Object value) async {
+    switch (key) {
+      case settingRequireReversePhoto:
+        _requireReversePhoto = _parseBool(value);
+      case settingShowDeprecatedItems:
+        _showDeprecatedItems = _parseBool(value);
+        _repository.setIncludeDeprecated(_showDeprecatedItems);
+      case settingDefaultCurrency:
+        final normalized = value.toString().trim().toUpperCase();
+        if (supportedCurrencies.contains(normalized)) {
+          _defaultCurrency = normalized;
+        }
+    }
+  }
+
+  static bool _parseBool(Object value) {
+    if (value is bool) return value;
+    return value.toString().trim().toLowerCase() == 'true';
+  }
+
+  @override
   CollectionItem fromJson(Map<String, dynamic> json) {
     final rawFields = json['fields'];
     final fields = rawFields is Map
@@ -249,6 +388,15 @@ class EuroCoinsModule implements CollectionModule {
                 )
               : ItemOwnership.empty());
 
+    final rawRefMedia = json['referenceMedia'];
+    final referenceMedia = rawRefMedia is Map<String, dynamic>
+        ? ItemReferenceMedia.fromJson(rawRefMedia)
+        : (rawRefMedia is Map
+              ? ItemReferenceMedia.fromJson(
+                  rawRefMedia.map((k, v) => MapEntry(k.toString(), v)),
+                )
+              : const ItemReferenceMedia());
+
     final rawExtra = json['extraAttributes'];
     final extraAttributes = rawExtra is Map
         ? rawExtra.map((key, value) => MapEntry(key.toString(), value))
@@ -265,6 +413,8 @@ class EuroCoinsModule implements CollectionModule {
       fields: fields,
       localizableFieldKeys: localizableFieldKeys,
       ownership: ownership,
+      referenceMedia: referenceMedia,
+      isDeprecated: json['isDeprecated'] as bool? ?? false,
       extraAttributes: extraAttributes,
     );
   }
@@ -282,8 +432,15 @@ class EuroCoinsModule implements CollectionModule {
       'fields': Map<String, dynamic>.from(item.fields),
       'localizableFieldKeys': item.localizableFieldKeys.toList(growable: false),
       'ownership': item.ownership.toJson(),
+      'referenceMedia': item.referenceMedia.toJson(),
+      'isDeprecated': item.isDeprecated,
       'extraAttributes': Map<String, dynamic>.from(item.extraAttributes),
     };
+  }
+
+  /// Syncs a parsed catalog bundle into the module repository and localization.
+  Future<void> syncCatalogData(EuroCoinsCatalogData catalog) {
+    return _repository.syncCatalogData(catalog, _localization);
   }
 
   @override
@@ -292,7 +449,14 @@ class EuroCoinsModule implements CollectionModule {
   }
 
   @override
-  Future<void> seedIfEmpty() => _repository.seedIfEmpty();
+  Future<void> seedIfEmpty() {
+    return _repository.seedIfEmpty(
+      localization: _localization,
+      catalogOverride: _catalogOverride,
+      catalogJsonOverride: _catalogJsonOverride,
+      catalogAssetPath: _catalogAssetPath,
+    );
+  }
 
   @override
   Future<void> dispose() => _repository.dispose();
@@ -325,6 +489,14 @@ class EuroCoinsModule implements CollectionModule {
 
   @override
   Future<Map<String, dynamic>> exportData() => _repository.exportData();
+
+  @override
+  Future<ImportResult> importData(
+    Map<String, dynamic> payload, {
+    bool merge = true,
+  }) {
+    return _repository.importData(payload, merge: merge);
+  }
 
   @override
   Future<void> resetUserData() => _repository.resetUserData();

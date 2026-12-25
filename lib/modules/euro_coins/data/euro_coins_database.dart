@@ -4,6 +4,15 @@ import 'package:drift/drift.dart';
 
 part 'euro_coins_database.g.dart';
 
+@DataClassName('CatalogMetaRow')
+class CatalogMeta extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 @DataClassName('CurrencySystemRow')
 class CurrencySystems extends Table {
   TextColumn get id => text()();
@@ -46,6 +55,13 @@ class CatalogItems extends Table {
   IntColumn get mintage => integer().nullable()();
   TextColumn get extraAttributesJson =>
       text().withDefault(const Constant('{}'))();
+  BoolColumn get isDeprecated =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get referenceImageObverseUrl => text().nullable()();
+  TextColumn get referenceImageReverseUrl => text().nullable()();
+  TextColumn get referenceImageObverseAsset => text().nullable()();
+  TextColumn get referenceImageReverseAsset => text().nullable()();
+  TextColumn get referenceImageAttribution => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -74,6 +90,8 @@ class UserOwnerships extends Table {
   TextColumn get purchaseCurrency => text().nullable()();
   IntColumn get acquiredAt => integer().nullable()();
   TextColumn get notes => text().nullable()();
+  TextColumn get userPhotoObversePath => text().nullable()();
+  TextColumn get userPhotoReversePath => text().nullable()();
   IntColumn get updatedAt => integer()();
 
   @override
@@ -87,6 +105,7 @@ class UserOwnerships extends Table {
     CatalogItems,
     ItemTranslations,
     UserOwnerships,
+    CatalogMeta,
   ],
 )
 class EuroCoinsDatabase extends _$EuroCoinsDatabase {
@@ -95,7 +114,7 @@ class EuroCoinsDatabase extends _$EuroCoinsDatabase {
   EuroCoinsDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -103,6 +122,40 @@ class EuroCoinsDatabase extends _$EuroCoinsDatabase {
       await m.createAll();
       await customStatement('PRAGMA foreign_keys = ON');
       await _createFtsTable();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(catalogMeta);
+        await m.addColumn(catalogItems, catalogItems.isDeprecated);
+        await m.addColumn(
+          catalogItems,
+          catalogItems.referenceImageObverseUrl,
+        );
+        await m.addColumn(
+          catalogItems,
+          catalogItems.referenceImageReverseUrl,
+        );
+        await m.addColumn(
+          catalogItems,
+          catalogItems.referenceImageObverseAsset,
+        );
+        await m.addColumn(
+          catalogItems,
+          catalogItems.referenceImageReverseAsset,
+        );
+        await m.addColumn(
+          catalogItems,
+          catalogItems.referenceImageAttribution,
+        );
+        await m.addColumn(
+          userOwnerships,
+          userOwnerships.userPhotoObversePath,
+        );
+        await m.addColumn(
+          userOwnerships,
+          userOwnerships.userPhotoReversePath,
+        );
+      }
     },
     beforeOpen: (details) async {
       // SQLite resets foreign_keys per connection, so enable it on every open.
