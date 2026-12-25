@@ -1,10 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../database/core_database.dart';
-
-/// User-selectable app language preference persisted in [CoreDatabase].
+/// User-selectable app language preference persisted in `CoreDatabase`.
 enum AppLocalePreference {
   system('system', null),
   italian('it', Locale('it')),
@@ -47,26 +43,4 @@ Locale resolveEffectiveLocale(
     }
   }
   return const Locale('en');
-}
-
-/// Riverpod notifier managing [AppLocalePreference] backed by [CoreDatabase].
-class LocalePreferenceController extends Notifier<AppLocalePreference> {
-  LocalePreferenceController({
-    required this.coreDatabase,
-    required this.initialPreference,
-  });
-
-  final CoreDatabase coreDatabase;
-  final AppLocalePreference initialPreference;
-
-  @override
-  AppLocalePreference build() => initialPreference;
-
-  Future<void> setPreference(AppLocalePreference preference) async {
-    state = preference;
-    await coreDatabase.setPreference(
-      kLocalePreferenceKey,
-      preference.storageValue,
-    );
-  }
 }

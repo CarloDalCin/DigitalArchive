@@ -31,6 +31,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Digital Archive uses the camera to capture photos of your collection items for assisted cataloging and local attachment.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Digital Archive uses the photo library to select existing item photos for assisted cataloging and local attachment.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

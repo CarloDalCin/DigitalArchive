@@ -43,6 +43,10 @@ enum ConditionGrade {
 }
 
 /// Immutable ownership metadata attached to any [CollectionItem].
+///
+/// User-captured local photo paths ([userPhotoObversePath],
+/// [userPhotoReversePath]) live here strictly separated from official catalog
+/// reference media ([ItemReferenceMedia]).
 @immutable
 class ItemOwnership {
   const ItemOwnership({
@@ -50,9 +54,11 @@ class ItemOwnership {
     required this.quantity,
     this.conditionGrade,
     this.purchasePriceMinor,
-    this.purchaseCurrency = 'EUR',
+    this.purchaseCurrency,
     this.acquiredAt,
     this.notes,
+    this.userPhotoObversePath,
+    this.userPhotoReversePath,
     required this.updatedAt,
   });
 
@@ -72,7 +78,7 @@ class ItemOwnership {
         json['conditionGrade'] as String?,
       ),
       purchasePriceMinor: (json['purchasePriceMinor'] as num?)?.toInt(),
-      purchaseCurrency: (json['purchaseCurrency'] as String?) ?? 'EUR',
+      purchaseCurrency: json['purchaseCurrency'] as String?,
       acquiredAt: json['acquiredAt'] is int
           ? DateTime.fromMillisecondsSinceEpoch(
               json['acquiredAt'] as int,
@@ -82,6 +88,8 @@ class ItemOwnership {
                 ? DateTime.tryParse(json['acquiredAt'] as String)
                 : null),
       notes: json['notes'] as String?,
+      userPhotoObversePath: json['userPhotoObversePath'] as String?,
+      userPhotoReversePath: json['userPhotoReversePath'] as String?,
       updatedAt: json['updatedAt'] is int
           ? DateTime.fromMillisecondsSinceEpoch(
               json['updatedAt'] as int,
@@ -99,10 +107,25 @@ class ItemOwnership {
   final String? purchaseCurrency;
   final DateTime? acquiredAt;
   final String? notes;
+  final String? userPhotoObversePath;
+  final String? userPhotoReversePath;
   final DateTime updatedAt;
 
   bool get isOwned =>
       status == OwnershipStatus.owned || status == OwnershipStatus.duplicate;
+
+  bool get hasUserPhotos =>
+      (userPhotoObversePath != null && userPhotoObversePath!.isNotEmpty) ||
+      (userPhotoReversePath != null && userPhotoReversePath!.isNotEmpty);
+
+  bool get hasUserData =>
+      status != OwnershipStatus.missing ||
+      quantity > 0 ||
+      conditionGrade != null ||
+      purchasePriceMinor != null ||
+      acquiredAt != null ||
+      (notes != null && notes!.trim().isNotEmpty) ||
+      hasUserPhotos;
 
   ItemOwnership copyWith({
     OwnershipStatus? status,
@@ -112,10 +135,15 @@ class ItemOwnership {
     int? purchasePriceMinor,
     bool clearPurchasePrice = false,
     String? purchaseCurrency,
+    bool clearPurchaseCurrency = false,
     DateTime? acquiredAt,
     bool clearAcquiredAt = false,
     String? notes,
     bool clearNotes = false,
+    String? userPhotoObversePath,
+    bool clearUserPhotoObverse = false,
+    String? userPhotoReversePath,
+    bool clearUserPhotoReverse = false,
     DateTime? updatedAt,
   }) {
     return ItemOwnership(
@@ -127,9 +155,17 @@ class ItemOwnership {
       purchasePriceMinor: clearPurchasePrice
           ? null
           : (purchasePriceMinor ?? this.purchasePriceMinor),
-      purchaseCurrency: purchaseCurrency ?? this.purchaseCurrency,
+      purchaseCurrency: clearPurchaseCurrency
+          ? null
+          : (purchaseCurrency ?? this.purchaseCurrency),
       acquiredAt: clearAcquiredAt ? null : (acquiredAt ?? this.acquiredAt),
       notes: clearNotes ? null : (notes ?? this.notes),
+      userPhotoObversePath: clearUserPhotoObverse
+          ? null
+          : (userPhotoObversePath ?? this.userPhotoObversePath),
+      userPhotoReversePath: clearUserPhotoReverse
+          ? null
+          : (userPhotoReversePath ?? this.userPhotoReversePath),
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -143,6 +179,8 @@ class ItemOwnership {
       'purchaseCurrency': purchaseCurrency,
       'acquiredAt': acquiredAt?.toUtc().millisecondsSinceEpoch,
       'notes': notes,
+      'userPhotoObversePath': userPhotoObversePath,
+      'userPhotoReversePath': userPhotoReversePath,
       'updatedAt': updatedAt.toUtc().millisecondsSinceEpoch,
     };
   }
@@ -158,6 +196,8 @@ class ItemOwnership {
         other.purchaseCurrency == purchaseCurrency &&
         other.acquiredAt == acquiredAt &&
         other.notes == notes &&
+        other.userPhotoObversePath == userPhotoObversePath &&
+        other.userPhotoReversePath == userPhotoReversePath &&
         other.updatedAt == updatedAt;
   }
 
@@ -170,6 +210,8 @@ class ItemOwnership {
     purchaseCurrency,
     acquiredAt,
     notes,
+    userPhotoObversePath,
+    userPhotoReversePath,
     updatedAt,
   );
 }
