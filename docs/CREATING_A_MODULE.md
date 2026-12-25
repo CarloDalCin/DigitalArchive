@@ -1,145 +1,116 @@
-# Creare un nuovo modulo (`CollectionModule`)
+# Creare un nuovo modulo (`CollectionModule` v2)
 
-Digital Archive è progettato affinché l'interfaccia principale (Libreria, Catalogo, Ricerca, Filtri, Scheda elemento, Statistiche, Store Plugin, Impostazioni) sia completamente **agnostica rispetto al dominio**.
-
-Questa guida descrive passo-passo come creare, localizzare, testare e registrare un nuovo modulo (es. `ancient_coins`, `world_banknotes` o `postage_stamps`).
+Digital Archive mantiene la UI principale (Libreria, Catalogo, Scanner, Ricerca, Filtri, Dettaglio, Statistiche, Store Plugin, Impostazioni) completamente **agnostica rispetto al dominio**.
 
 ---
 
 ## 1. Struttura delle cartelle del modulo
 
-Ogni modulo vive in una cartella autonoma sotto `lib/modules/<module_id>/`:
-
 ```text
+assets/catalogs/<module_id>_catalog.json   # Fonte dati versionata separata dal codice
 lib/modules/<module_id>/
-├── <module_id>_module.dart          # Implementazione di CollectionModule
-├── domain/                          # Modelli specifici del dominio + estensioni
+├── <module_id>_module.dart                # Implementazione di CollectionModule
+├── domain/                                # Modelli del dominio + estensioni
 ├── data/
-│   ├── <module_id>_database.dart    # Drift DB isolato (+ FTS5)
-│   ├── <module_id>_repository.dart  # Query, filtri AND/OR, statistiche, export JSON
-│   └── <module_id>_seed.dart        # Seed data idempotenti
+│   ├── <module_id>_database.dart          # Drift DB isolato (+ FTS5, CatalogMeta, soft-deprecation)
+│   ├── <module_id>_catalog_loader.dart    # Loader e sync idempotente JSON -> SQLite
+│   └── <module_id>_repository.dart        # Query, filtri AND/OR, statistiche, import/export JSON
+├── scanner/
+│   └── <module_id>_scanner.dart           # Implementazione opzionale di ObjectScanner
 └── l10n/
-    └── <module_id>_l10n.dart        # Traduzioni federate del modulo
+    └── <module_id>_l10n.dart              # Traduzioni UI federate del modulo
 ```
 
 ---
 
-## 2. Implementare `ModuleLocalizationProvider`
+## 2. Separare codice e dati (JSON versionato + migrazioni sicure)
 
-Ogni modulo gestisce autonomamente le proprie traduzioni (senza modificare i file `.arb` del core).  
-Usa `MapModuleLocalizationProvider` oppure implementa direttamente `ModuleLocalizationProvider`:
+Non inserire centinaia di elementi hardcoded in Dart: crea un file JSON versionato con `catalogVersion`, `currencySystems`, `issuers`, `items` e `translations`.
 
-```dart
-import 'dart:ui';
-import 'package:digital_archive/core/localization/module_localization.dart';
+Regole di sicurezza per `syncCatalog(...)`:
+- Confronta `catalogVersion` con la tabella `catalog_meta`.
+- Esegui **upsert idempotente** su `currency_systems`, `issuers`, `item_translations` e `catalog_items` (impostando `is_deprecated = false`).
+- Per gli ID presenti in SQLite ma assenti nella nuova versione JSON: **non cancellare mai righe** (per evitare `ON DELETE CASCADE` sui dati utente!). Imposta `is_deprecated = 1` (*soft-deprecation*).
+- Nelle query di default nascondi gli elementi deprecati **tranne** quelli con `user_ownerships` valorizzato (stato possesso, note o foto locali).
 
-class PostageStampsLocalizationProvider extends MapModuleLocalizationProvider {
-  PostageStampsLocalizationProvider()
-      : super(
-          baseLocale: const Locale('en'),
-          initialTranslations: {
-            const Locale('en'): const {
-              'stamps.module.title': 'Postage Stamps',
-              'stamps.module.description': 'Philatelic catalog by country and year.',
-              'stamps.field.country': 'Country',
-              'stamps.field.perforation': 'Perforation',
-            },
-            const Locale('it'): const {
-              'stamps.module.title': 'Francobolli',
-              'stamps.module.description': 'Catalogo filatelico per paese e anno.',
-              'stamps.field.country': 'Paese',
-              'stamps.field.perforation': 'Dentellatura',
-            },
-          },
-        );
-}
-```
+### Immagini ufficiali di riferimento vs Foto utente
+- `ItemReferenceMedia` (nel catalogo): `obverseUrl`, `reverseUrl`, `obverseAsset`, `reverseAsset`, `attribution` (preferire fonti aperte es. Wikimedia Commons con attribuzione esplicita).
+- `ItemOwnership` (dati utente): `userPhotoObversePath`, `userPhotoReversePath` salvati da `PhotoStorageService` in `<appDocs>/photos/<moduleId>/`.
 
-### Catena di fallback garantita
-`FederatedLocalizer.translate(provider, activeLocale, key)` risolve automaticamente in questo ordine:
+---
+
+## 3. Localizzazione federata (`ModuleLocalizationProvider`)
+
+`FederatedLocalizer.translate(provider, activeLocale, key)` applica la catena:
 1. `activeLocale` completo (es. `it_IT`)
 2. `activeLocale.languageCode` (es. `it`)
 3. Inglese (`en`)
-4. `provider.baseLocale` del modulo
-5. La chiave raw (`key`)
+4. `provider.baseLocale`
+5. Chiave raw
 
-È anche possibile caricare language pack aggiuntivi a runtime tramite:
-```dart
-provider.registerTranslations(const Locale('fr'), {'stamps.module.title': 'Timbres'});
-```
+Quando il loader JSON carica le traduzioni del catalogo, registralo nel provider tramite `localization.registerTranslations(locale, entries)` così la UI risolve sia etichette UI sia nomi/descrizioni degli elementi.
 
 ---
 
-## 3. Definire il database isolato (Drift + SQLite + FTS5)
+## 4. Aggiungere il supporto allo Scanner (`ModuleScannerCapability`)
 
-Crea una classe `@DriftDatabase` dedicata con un proprio nome file (es. `module_postage_stamps.sqlite`).  
-Per evitare duplicazioni per lingua:
-- Salva solo **chiavi di traduzione** nelle righe di catalogo (`titleKey`, `descriptionKey`, `categoryKey`).
-- Memorizza i testi localizzati nella tabella `item_translations (entity_key, locale, text)`.
-- Crea una tabella virtuale **FTS5** in `onCreate`:
+Se il modulo supporta l'acquisizione da fotocamera/galleria, restituisci una `ModuleScannerCapability` da `CollectionModule.scannerCapability` (altrimenti `null`):
 
-```sql
-CREATE VIRTUAL TABLE catalog_search_fts USING fts5(
-  item_id UNINDEXED,
-  locale UNINDEXED,
-  search_text,
-  tokenize='unicode61 remove_diacritics 2'
+```dart
+@override
+ModuleScannerCapability get scannerCapability => ModuleScannerCapability(
+  scanner: myScanner, // implementa ObjectScanner
+  maskShape: ScanMaskShape.circular, // o rectangular / freeform
+  supportsReversePhoto: true,
+  requiresReversePhoto: _requireReversePhoto,
+  noticeKey: 'my_mod.scanner.ml_inactive_notice',
+  assistedFields: const [
+    ScannerFieldSpec(fieldId: 'country', labelKey: 'my_mod.field.country', options: [...]),
+    ScannerFieldSpec(fieldId: 'year', labelKey: 'my_mod.field.year', isInteger: true),
+  ],
 );
 ```
 
-Quando l'utente aggiorna le note personali in `upsertOwnership`, re-indicizza la riga FTS corrispondente così anche le note risultano ricercabili istantaneamente offline.
+- Se non esiste ancora un modello ML, restituisci `ScannerEngineMode.assistedManual` e `isAutomaticMatch: false` con un `statusMessageKey` chiaro: la UI mostrerà il badge trasparente *"Modalità assistita · ML non attivo"* e la selezione rapida collegata a `findMatchingItems(...)`.
+- In futuro potrai sostituire solo `ObjectScanner` con un motore TFLite on-device o un'API remota **senza toccare** `ScannerScreen` né `ScanConfirmationSheet`.
 
 ---
 
-## 4. Implementare il contratto `CollectionModule`
+## 5. Esporre Impostazioni specifiche (`ModuleSettingDefinition`)
 
-Il tuo modulo deve implementare:
-- `metadata`: `id`, `version`, `author`, `titleKey`, `descriptionKey`, `iconName`, `categoryFieldId`, `dbFileName`.
-- `localization`: istanza di `ModuleLocalizationProvider`.
-- `fieldSchema`: lista ordinata di `FieldDefinition`. Imposta:
-  - `isPrimaryTitle: true` per il titolo della card/griglia
-  - `isSubtitle: true` per il sottotitolo
-  - `isBadge: true` per il badge sintetico (es. anno o taglio)
-  - `isLocalizable: true` per i campi il cui valore è una chiave i18n
-- `supportedFilters`: lista di `FilterDefinition` (`singleSelect`, `multiSelect`, `integerRange`, `boolean`, `ownershipStatus`).
-- `sortOptions`: lista di `SortOption`.
-- `initialize({required QueryExecutor executor})`, `seedIfEmpty()`, `dispose()`.
-- `queryItems(FilterQuery)`, `watchItems(FilterQuery)`, `getItemById(String)`.
-- `upsertOwnership(String, ItemOwnership)`, `getStats()`, `watchStats()`.
-- `fromJson`, `toJson`, `exportData()`, `resetUserData()`.
+Dichiara i toggle/scelte del modulo in `settingsSchema` e gestiscili in `currentSettings` / `applySetting(key, value)`. `ModuleRegistry` li persiste automaticamente in `CoreDatabase` (`module_setting:<moduleId>:<key>`) e li riapplica all'avvio:
 
----
-
-## 5. Punti di estensione numismatici esistenti
-
-Il modulo `euro_coins` espone già un modello sealed estensibile (`lib/modules/euro_coins/domain/numismatic_models.dart`) serializzato nel campo JSON `extra_attributes_json`:
-- `AncientCoinExtension`: `historicalPeriod`, `mintCity`, `issuingAuthority`, `metal`, `weightGrams`, `diameterMm`.
-- `WorldCoinExtension`: `currencyCode`, `alloy`, `edgeType`.
-- `BanknoteExtension`: `serialPrefix`, `serialNumber`, `signature`, `printerCode`, `paperType`.
+```dart
+@override
+List<ModuleSettingDefinition> get settingsSchema => const [
+  ModuleSettingDefinition(
+    key: 'require_reverse_photo',
+    labelKey: 'my_mod.setting.require_reverse',
+    type: ModuleSettingType.boolean,
+    defaultValue: false,
+  ),
+];
+```
 
 ---
 
-## 6. Registrare il modulo nel Plugin Store e in `bootstrap.dart`
+## 6. Implementare Import/Export JSON (`exportData` / `importData`)
 
-1. Aggiungi (o aggiorna da `"comingSoon"` a `"available"`) la voce in:
-   - `assets/plugin_store/catalog.json`
-   - `store/catalog.json`
-2. Registra la factory in `lib/app/bootstrap.dart`:
-   ```dart
-   registry.registerFactory('postage_stamps', () => PostageStampsModule());
-   ```
-3. Esegui la generazione codice e i test:
+- `exportData()` esporta un oggetto JSON con `module`, `catalogVersion` e lista `items` (includendo `ownership`, note e path foto).
+- `importData(payload, {bool merge = true})` ripristina `user_ownerships`, salta con un warning gli ID sconosciuti senza sollevare eccezioni, aggiorna FTS5 e restituisce `ImportResult(importedCount, updatedCount, skippedCount, warnings)`.
+- `BackupFileService` gestisce automaticamente salvataggio in `<appDocs>/backups/`, `share_plus` e `file_picker`.
+
+---
+
+## 7. Registrazione e Verifica
+
+1. Aggiungi `assets/catalogs/<module_id>_catalog.json` in `pubspec.yaml`.
+2. Aggiorna `assets/plugin_store/catalog.json` e `store/catalog.json`.
+3. Registra la factory in `lib/app/bootstrap.dart`.
+4. Esegui:
    ```bash
+   flutter gen-l10n
    dart run build_runner build
+   flutter analyze
    flutter test
    ```
-
----
-
-## 7. Test consigliati per ogni nuovo modulo
-
-- Idempotenza di `seedIfEmpty()`.
-- Ricerca FTS5 nelle lingue supportate, insensitive agli accenti e su note personali.
-- Combinazione filtri `AND` e `OR`.
-- CRUD sullo stato di possesso (`missing`, `owned`, `duplicate`) e ricalcolo di `getStats()`.
-- Roundtrip JSON (`toJson`/`fromJson`) ed `exportData()`.

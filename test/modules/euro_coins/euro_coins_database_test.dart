@@ -28,12 +28,12 @@ void main() {
   });
 
   group('seeding and localization', () {
-    test('seedIfEmpty is idempotent and seeds exactly 120 items', () async {
+    test('seedIfEmpty is idempotent and seeds exactly 220 items', () async {
       final db = repository.database;
       await module.seedIfEmpty();
 
       final items = await module.queryItems(const FilterQuery());
-      expect(items, hasLength(120));
+      expect(items, hasLength(220));
 
       final circulation = await module.queryItems(
         const FilterQuery(
@@ -45,7 +45,7 @@ void main() {
           ],
         ),
       );
-      expect(circulation, hasLength(100));
+      expect(circulation, hasLength(196));
 
       final commemoratives = await module.queryItems(
         const FilterQuery(
@@ -57,7 +57,7 @@ void main() {
           ],
         ),
       );
-      expect(commemoratives, hasLength(20));
+      expect(commemoratives, hasLength(24));
 
       final issuerCount = await db
           .customSelect('SELECT COUNT(*) AS cnt FROM issuers')
@@ -67,11 +67,42 @@ void main() {
       final ftsCount = await db
           .customSelect('SELECT COUNT(*) AS cnt FROM catalog_search_fts')
           .getSingle();
-      // 120 items x 2 locales (en, it)
-      expect(ftsCount.read<int>('cnt'), 240);
+      // 220 items x 2 locales (en, it)
+      expect(ftsCount.read<int>('cnt'), 440);
+
+      expect(await repository.getStoredCatalogVersion(), '2.0.0');
+      expect(module.metadata.version, '2.0.0');
+      expect(module.metadata.catalogVersion, '2.0.0');
+      expect(
+        items.every(
+          (item) =>
+              item.referenceMedia.obverseUrl == null &&
+              item.referenceMedia.reverseUrl == null &&
+              item.referenceMedia.obverseAsset == null &&
+              item.referenceMedia.reverseAsset == null &&
+              (item.referenceMedia.attribution?.isNotEmpty ?? false),
+        ),
+        isTrue,
+      );
     });
 
-    test('every referenced translation key exists in both en and it', () async {
+    test('coin translations are externalized and all keys exist in en and it',
+        () async {
+      expect(
+        EuroCoinsLocalizationProvider.enTranslations.keys
+            .where((k) => k.startsWith('euro.coin.')),
+        isEmpty,
+      );
+      expect(
+        EuroCoinsLocalizationProvider.itTranslations.keys
+            .where((k) => k.startsWith('euro.coin.')),
+        isEmpty,
+      );
+      expect(
+        EuroCoinsLocalizationProvider.enTranslations.keys.toSet(),
+        equals(EuroCoinsLocalizationProvider.itTranslations.keys.toSet()),
+      );
+
       final l10n = module.localization;
       final items = await module.queryItems(const FilterQuery());
       final keys = <String>{
@@ -86,8 +117,20 @@ void main() {
           for (final option in filter.options) option.labelKey,
         ],
         for (final sort in module.sortOptions) sort.labelKey,
+        for (final setting in module.settingsSchema) ...[
+          setting.labelKey,
+          if (setting.descriptionKey != null) setting.descriptionKey!,
+          for (final option in setting.options) option.labelKey,
+        ],
+        if (module.scannerCapability.noticeKey != null)
+          module.scannerCapability.noticeKey!,
+        for (final spec in module.scannerCapability.assistedFields) ...[
+          spec.labelKey,
+          for (final option in spec.options) option.labelKey,
+        ],
         EuroCoinsSeed.eurCurrency.nameKey,
-        for (final issuer in EuroCoinsSeed.issuers) issuer.nameKey,
+        for (final issuerId in EuroCoinsSeed.issuersIds)
+          'euro.issuer.$issuerId',
         for (final item in items) ...[
           item.titleKey,
           if (item.subtitleKey != null) item.subtitleKey!,
@@ -110,11 +153,24 @@ void main() {
 
       expect(missingEn, isEmpty, reason: 'Missing EN keys: $missingEn');
       expect(missingIt, isEmpty, reason: 'Missing IT keys: $missingIt');
+    });
 
-      expect(
-        EuroCoinsLocalizationProvider.enTranslations.keys.toSet(),
-        equals(EuroCoinsLocalizationProvider.itTranslations.keys.toSet()),
-      );
+    test('settingsSchema applies live preferences', () async {
+      expect(module.currentSettings, {
+        'require_reverse_photo': false,
+        'show_deprecated_items': false,
+        'default_currency': 'EUR',
+      });
+      expect(module.scannerCapability.requiresReversePhoto, isFalse);
+      expect(module.metadata.defaultCurrencyCode, 'EUR');
+
+      await module.applySetting('require_reverse_photo', true);
+      await module.applySetting('default_currency', 'CHF');
+
+      expect(module.scannerCapability.requiresReversePhoto, isTrue);
+      expect(module.metadata.defaultCurrencyCode, 'CHF');
+      expect(module.currentSettings['require_reverse_photo'], isTrue);
+      expect(module.currentSettings['default_currency'], 'CHF');
     });
   });
 
@@ -144,7 +200,8 @@ void main() {
       final germany = await module.queryItems(
         const FilterQuery(searchText: 'Germany', locale: 'en'),
       );
-      expect(germany, hasLength(14));
+      // 7 (1c..1€) + 5 (2€ mintmarks A/D/F/G/J) + 3 commemoratives = 15
+      expect(germany, hasLength(15));
       expect(germany.every((item) => item.categoryValue == 'de'), isTrue);
 
       final athens = await module.queryItems(
@@ -175,7 +232,7 @@ void main() {
       final punctuationOnly = await module.queryItems(
         const FilterQuery(searchText: '""" --- ()'),
       );
-      expect(punctuationOnly, hasLength(120));
+      expect(punctuationOnly, hasLength(220));
 
       final keywords = await module.queryItems(
         const FilterQuery(searchText: 'AND OR NOT NEAR'),
@@ -215,6 +272,43 @@ void main() {
   });
 
   group('filtering, sorting, and pagination', () {
+    test('supports localized issuer sorting for EN vs IT locales', () async {
+      final enItems = await module.queryItems(
+        const FilterQuery(
+          criteria: [
+            FilterCriterion(fieldId: 'denomination', values: {'100'}),
+            FilterCriterion(fieldId: 'issueType', values: {'circulation'}),
+          ],
+          sortBy: 'issuer',
+          ascending: true,
+          locale: 'en',
+        ),
+      );
+      final enOrder = enItems.map((e) => e.categoryValue).toList();
+      // In English: "Vatican City" is last, "Spain" is right before it.
+      expect(enOrder.last, 'va');
+      expect(enOrder.indexOf('nl'), lessThan(enOrder.indexOf('pt')));
+
+      final itItems = await module.queryItems(
+        const FilterQuery(
+          criteria: [
+            FilterCriterion(fieldId: 'denomination', values: {'100'}),
+            FilterCriterion(fieldId: 'issueType', values: {'circulation'}),
+          ],
+          sortBy: 'issuer',
+          ascending: true,
+          locale: 'it',
+        ),
+      );
+      final itOrder = itItems.map((e) => e.categoryValue).toList();
+      // In Italian: "Città del Vaticano" precedes "Croazia"; "Spagna" is last;
+      // "Paesi Bassi" follows "Monaco".
+      expect(itOrder.indexOf('va'), lessThan(itOrder.indexOf('hr')));
+      expect(itOrder.indexOf('nl'), greaterThan(itOrder.indexOf('mc')));
+      expect(itOrder.last, 'es');
+      expect(itOrder, isNot(equals(enOrder)));
+    });
+
     test('supports combined AND filters', () async {
       final results = await module.queryItems(
         const FilterQuery(
@@ -297,8 +391,8 @@ void main() {
           ],
         ),
       );
-      // 5 circulation 2€ + 2 commemoratives with mintmark A
-      expect(german2Eur, hasLength(7));
+      // 5 circulation 2€ + 3 commemoratives with mintmark A
+      expect(german2Eur, hasLength(8));
 
       final recent = await module.queryItems(
         const FilterQuery(
@@ -323,10 +417,10 @@ void main() {
     test('updates ownership states and recalculates overall and issuer stats',
         () async {
       final initialStats = await module.getStats();
-      expect(initialStats.totalItems, 120);
+      expect(initialStats.totalItems, 220);
       expect(initialStats.ownedItems, 0);
       expect(initialStats.duplicateItems, 0);
-      expect(initialStats.missingItems, 120);
+      expect(initialStats.missingItems, 220);
       expect(initialStats.completionRatio, 0.0);
 
       final acquired = DateTime.utc(2026, 3, 15);
@@ -337,8 +431,11 @@ void main() {
           quantity: 1,
           conditionGrade: ConditionGrade.unc,
           purchasePriceMinor: 200,
+          purchaseCurrency: 'EUR',
           acquiredAt: acquired,
           notes: 'Found in change',
+          userPhotoObversePath: '/photos/it_200_obv.jpg',
+          userPhotoReversePath: '/photos/it_200_rev.jpg',
           updatedAt: DateTime.utc(2026, 3, 15, 10),
         ),
       );
@@ -349,8 +446,11 @@ void main() {
       expect(ownedItem.ownership.quantity, 1);
       expect(ownedItem.ownership.conditionGrade, ConditionGrade.unc);
       expect(ownedItem.ownership.purchasePriceMinor, 200);
+      expect(ownedItem.ownership.purchaseCurrency, 'EUR');
       expect(ownedItem.ownership.acquiredAt, acquired);
       expect(ownedItem.ownership.notes, 'Found in change');
+      expect(ownedItem.ownership.userPhotoObversePath, '/photos/it_200_obv.jpg');
+      expect(ownedItem.ownership.userPhotoReversePath, '/photos/it_200_rev.jpg');
 
       // Transition owned -> duplicate and add a second owned Italian coin.
       await module.upsertOwnership(
@@ -375,10 +475,10 @@ void main() {
       final updatedStats = await module.getStats();
       expect(updatedStats.ownedItems, 1);
       expect(updatedStats.duplicateItems, 1);
-      expect(updatedStats.missingItems, 118);
+      expect(updatedStats.missingItems, 218);
       expect(updatedStats.possessedItems, 2);
       expect(updatedStats.totalQuantity, 4);
-      expect(updatedStats.completionRatio, closeTo(2 / 120, 1e-9));
+      expect(updatedStats.completionRatio, closeTo(2 / 220, 1e-9));
 
       final italyStat = updatedStats.byCategory.firstWhere(
         (c) => c.categoryValue == 'it',
@@ -438,7 +538,8 @@ void main() {
   });
 
   group('serialization and export/reset', () {
-    test('CollectionItem roundtrips through toJson and fromJson', () async {
+    test('CollectionItem roundtrips referenceMedia, isDeprecated, and photos',
+        () async {
       await module.upsertOwnership(
         'comm_it_2022_falcone',
         ItemOwnership(
@@ -449,6 +550,8 @@ void main() {
           purchaseCurrency: 'EUR',
           acquiredAt: DateTime.utc(2026, 1, 20),
           notes: 'Roll fresh',
+          userPhotoObversePath: '/photos/falcone_obv.jpg',
+          userPhotoReversePath: '/photos/falcone_rev.jpg',
           updatedAt: DateTime.utc(2026, 1, 20, 12),
         ),
       );
@@ -474,6 +577,8 @@ void main() {
         equals(original.localizableFieldKeys),
       );
       expect(decoded.ownership, equals(original.ownership));
+      expect(decoded.referenceMedia, equals(original.referenceMedia));
+      expect(decoded.isDeprecated, original.isDeprecated);
       expect(decoded.extraAttributes, equals(original.extraAttributes));
     });
 
@@ -527,16 +632,18 @@ void main() {
       );
 
       final exported = await module.exportData();
+      expect(exported['module'], 'euro_coins');
       expect(exported['moduleId'], 'euro_coins');
+      expect(exported['catalogVersion'], '2.0.0');
       expect((exported['ownerships'] as List), hasLength(1));
       expect((exported['stats'] as Map)['ownedItems'], 1);
 
       await module.resetUserData();
 
       final statsAfterReset = await module.getStats();
-      expect(statsAfterReset.totalItems, 120);
+      expect(statsAfterReset.totalItems, 220);
       expect(statsAfterReset.ownedItems, 0);
-      expect(statsAfterReset.missingItems, 120);
+      expect(statsAfterReset.missingItems, 220);
 
       final itemAfterReset = await module.getItemById('comm_sm_2004_borghesi');
       expect(itemAfterReset!.ownership.status, OwnershipStatus.missing);

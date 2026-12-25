@@ -7,6 +7,8 @@ import 'package:digital_archive/core/domain/collection_item.dart';
 import 'package:digital_archive/core/domain/collection_module.dart';
 import 'package:digital_archive/core/domain/field_schema.dart';
 import 'package:digital_archive/core/domain/filter_spec.dart';
+import 'package:digital_archive/core/domain/module_scanner.dart';
+import 'package:digital_archive/core/domain/module_settings.dart';
 import 'package:digital_archive/core/domain/module_stats.dart';
 import 'package:digital_archive/core/domain/ownership_state.dart';
 import 'package:digital_archive/core/localization/module_localization.dart';
@@ -51,6 +53,39 @@ class _FakeModule implements CollectionModule {
 
   @override
   List<SortOption> get sortOptions => const [];
+
+  @override
+  ModuleScannerCapability? get scannerCapability => null;
+
+  @override
+  List<ModuleSettingDefinition> get settingsSchema => const [
+    ModuleSettingDefinition(
+      key: 'sample_flag',
+      labelKey: 'sample.flag',
+      type: ModuleSettingType.boolean,
+      defaultValue: false,
+    ),
+  ];
+
+  final Map<String, Object?> _settings = {'sample_flag': false};
+
+  @override
+  Map<String, Object?> get currentSettings => Map.unmodifiable(_settings);
+
+  @override
+  Future<void> applySetting(String key, Object value) async {
+    _settings[key] = value;
+  }
+
+  @override
+  Future<ImportResult> importData(
+    Map<String, dynamic> payload, {
+    bool merge = true,
+  }) async {
+    final items = payload['items'];
+    final count = items is List ? items.length : 0;
+    return ImportResult(importedCount: count, updatedCount: 0, skippedCount: 0);
+  }
 
   @override
   Future<void> initialize({required QueryExecutor executor}) async {
