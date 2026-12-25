@@ -71,7 +71,13 @@
   "detailStatus": "Status",
   "detailCondition": "Condition grade",
   "detailQuantity": "Quantity",
-  "detailPurchasePrice": "Purchase price (€)",
+  "detailPurchasePrice": "Purchase price",
+  "detailPurchasePriceWithCurrency": "Purchase price ({currency})",
+  "@detailPurchasePriceWithCurrency": {
+    "placeholders": {
+      "currency": { "type": "String" }
+    }
+  },
   "detailPurchasePriceHint": "e.g. 2.50",
   "detailAcquiredDate": "Acquired date",
   "detailAcquiredDateNone": "Not set",
@@ -79,8 +85,38 @@
   "detailNotesHint": "Mint condition, tray location, provenance...",
   "detailSave": "Save",
   "detailSaved": "Saved",
+  "detailDeprecatedBadge": "Retired from latest catalog",
+  "detailReferenceMediaSection": "Reference image",
+  "detailReferenceMediaEmpty": "No official reference image bundled offline for this item.",
+  "detailUserPhotosSection": "Your photos",
+  "detailObversePhoto": "Obverse",
+  "detailReversePhoto": "Reverse",
+  "detailAddPhoto": "Add photo",
+  "detailRemovePhoto": "Remove",
+  "detailPhotoSaved": "Photo attached",
+  "detailPhotoRemoved": "Photo removed",
   "quickToggleOwned": "Marked as owned",
   "quickToggleMissing": "Marked as missing",
+  "scanButton": "Scan",
+  "scannerTitle": "Scan Item",
+  "scannerStepObverse": "Step 1: Obverse",
+  "scannerStepReverse": "Step 2: Reverse (optional)",
+  "scannerStepReverseRequired": "Step 2: Reverse (required)",
+  "scannerTakePhoto": "Capture",
+  "scannerPickGallery": "Gallery",
+  "scannerRetake": "Retake",
+  "scannerSkipReverse": "Continue without reverse",
+  "scannerContinue": "Continue to confirmation",
+  "scannerCameraUnavailable": "Camera preview is unavailable on this device or permission was denied. You can still pick a photo from your gallery.",
+  "scannerAssistedBadge": "Assisted mode · ML inactive",
+  "scannerAssistedTitle": "Confirm item details",
+  "scannerAssistedSubtitle": "Select fields below to locate the exact catalog item.",
+  "scannerMatchingItems": "Matching catalog items",
+  "scannerNoMatches": "No items match these criteria. Adjust your selection.",
+  "scannerSelectMatch": "Select an item to add it to your catalog.",
+  "scannerAttachPhotos": "Attach captured photo(s) to this item",
+  "scannerAddToCatalog": "Add to catalog",
+  "scannerSavedToCatalog": "Saved to catalog",
   "storeTitle": "Plugin Store",
   "storeSearchPlaceholder": "Search plugins...",
   "storeFilterAll": "All",
@@ -109,20 +145,31 @@
   "pluginEnabled": "Enabled in library",
   "pluginUninstall": "Uninstall plugin",
   "pluginUninstallTitle": "Uninstall plugin?",
-  "pluginUninstallMessage": "This will remove \"{name}\" and permanently delete its isolated local database including ownership notes.",
+  "pluginUninstallMessage": "This will remove \"{name}\" and permanently delete its isolated local database including ownership notes and local photos.",
   "@pluginUninstallMessage": {
     "placeholders": {
       "name": { "type": "String" }
     }
   },
   "pluginExportJson": "Export JSON backup",
-  "pluginExportTitle": "Backup exported",
-  "pluginExportSummary": "{count} items exported to JSON.",
+  "pluginImportJson": "Import JSON backup",
+  "pluginExportTitle": "Backup saved",
+  "pluginExportSummary": "{count} items exported to {fileName}.",
   "@pluginExportSummary": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": { "type": "int" },
+      "fileName": { "type": "String" }
     }
   },
+  "pluginImportSummary": "Imported {imported}, updated {updated}, skipped {skipped}.",
+  "@pluginImportSummary": {
+    "placeholders": {
+      "imported": { "type": "int" },
+      "updated": { "type": "int" },
+      "skipped": { "type": "int" }
+    }
+  },
+  "shareFile": "Share file",
   "copyJson": "Copy JSON",
   "copiedToClipboard": "Copied to clipboard",
   "pluginComingSoonNotice": "This extension is planned for a future release and its schema is shown as a preview.",
@@ -133,12 +180,19 @@
     }
   },
   "settingsTitle": "Settings",
+  "settingsAppearanceSection": "Appearance & Language",
   "settingsLanguageSection": "Language",
   "settingsLanguageSystem": "System",
   "settingsLanguageItalian": "Italiano",
   "settingsLanguageEnglish": "English",
   "settingsLanguageHint": "Modules without a translation in the active language fall back automatically to English.",
-  "settingsModulesSection": "Installed modules",
+  "settingsThemeSection": "Theme",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsModulesSection": "Module Management",
+  "settingsModuleSettingsTitle": "Module Settings",
+  "settingsModulePreferences": "Preferences",
   "settingsNoModules": "No modules currently installed.",
   "settingsModuleStatusEnabled": "Active",
   "settingsModuleStatusDisabled": "Disabled",
@@ -148,13 +202,41 @@
       "locales": { "type": "String" }
     }
   },
+  "settingsDataSection": "Data & Backup",
+  "settingsExportAll": "Export global backup (JSON)",
+  "settingsImportFile": "Import backup from file (JSON)",
+  "settingsLocalBackups": "Saved local backups",
+  "settingsNoLocalBackups": "No local backup files saved yet.",
+  "settingsPhotoStorage": "Local photos storage",
+  "settingsCleanupPhotos": "Clean unused photos",
+  "settingsCleanupResult": "Removed {count} unused photo(s).",
+  "@settingsCleanupResult": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "settingsResetAll": "Reset user data",
+  "settingsResetTitle": "Reset collection data?",
+  "settingsResetMessage": "This clears ownership state, notes, and local photos while keeping catalog definitions intact.",
+  "settingsResetDone": "User data reset.",
+  "settingsDiagnosticsSection": "Info & Diagnostics",
   "settingsAppInfoSection": "About",
   "settingsVersionLabel": "Version",
   "settingsOfflineBadge": "Offline-first · Isolated SQLite per module",
+  "settingsCameraPermission": "Camera permission",
+  "settingsPhotosPermission": "Photo library permission",
+  "settingsOpenSystemSettings": "Open system settings",
+  "permGranted": "Granted",
+  "permDenied": "Denied",
+  "permPermanentlyDenied": "Denied permanently",
+  "permRestricted": "Restricted",
+  "permLimited": "Limited",
+  "permUnavailable": "Unavailable",
   "cancel": "Cancel",
   "confirm": "Confirm",
   "close": "Close",
   "retry": "Retry",
   "clear": "Clear",
+  "delete": "Delete",
   "errorGeneric": "Something went wrong."
 }

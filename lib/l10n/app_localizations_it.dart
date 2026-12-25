@@ -196,7 +196,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailQuantity => 'Quantità';
 
   @override
-  String get detailPurchasePrice => 'Prezzo d\'acquisto (€)';
+  String get detailPurchasePrice => 'Prezzo d\'acquisto';
+
+  @override
+  String detailPurchasePriceWithCurrency(String currency) {
+    return 'Prezzo d\'acquisto ($currency)';
+  }
 
   @override
   String get detailPurchasePriceHint => 'es. 2,50';
@@ -221,10 +226,105 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailSaved => 'Salvato';
 
   @override
+  String get detailDeprecatedBadge => 'Ritirato dall\'ultima versione catalogo';
+
+  @override
+  String get detailReferenceMediaSection => 'Immagine di riferimento';
+
+  @override
+  String get detailReferenceMediaEmpty =>
+      'Nessuna immagine ufficiale di riferimento inclusa offline per questo elemento.';
+
+  @override
+  String get detailUserPhotosSection => 'Le tue foto';
+
+  @override
+  String get detailObversePhoto => 'Fronte';
+
+  @override
+  String get detailReversePhoto => 'Retro';
+
+  @override
+  String get detailAddPhoto => 'Aggiungi foto';
+
+  @override
+  String get detailRemovePhoto => 'Rimuovi';
+
+  @override
+  String get detailPhotoSaved => 'Foto allegata';
+
+  @override
+  String get detailPhotoRemoved => 'Foto rimossa';
+
+  @override
   String get quickToggleOwned => 'Segnato come posseduto';
 
   @override
   String get quickToggleMissing => 'Segnato come mancante';
+
+  @override
+  String get scanButton => 'Scansiona';
+
+  @override
+  String get scannerTitle => 'Scansiona elemento';
+
+  @override
+  String get scannerStepObverse => 'Passo 1: Fronte';
+
+  @override
+  String get scannerStepReverse => 'Passo 2: Retro (opzionale)';
+
+  @override
+  String get scannerStepReverseRequired => 'Passo 2: Retro (obbligatorio)';
+
+  @override
+  String get scannerTakePhoto => 'Scatta';
+
+  @override
+  String get scannerPickGallery => 'Galleria';
+
+  @override
+  String get scannerRetake => 'Rifai foto';
+
+  @override
+  String get scannerSkipReverse => 'Continua senza retro';
+
+  @override
+  String get scannerContinue => 'Vai alla conferma';
+
+  @override
+  String get scannerCameraUnavailable =>
+      'Anteprima fotocamera non disponibile su questo dispositivo o permesso negato. Puoi selezionare una foto dalla galleria.';
+
+  @override
+  String get scannerAssistedBadge => 'Modalità assistita · ML non attivo';
+
+  @override
+  String get scannerAssistedTitle => 'Conferma dettagli elemento';
+
+  @override
+  String get scannerAssistedSubtitle =>
+      'Seleziona i campi qui sotto per individuare l\'elemento nel catalogo.';
+
+  @override
+  String get scannerMatchingItems => 'Elementi corrispondenti';
+
+  @override
+  String get scannerNoMatches =>
+      'Nessun elemento corrisponde ai criteri scelti. Modifica la selezione.';
+
+  @override
+  String get scannerSelectMatch =>
+      'Seleziona un elemento per aggiungerlo al catalogo.';
+
+  @override
+  String get scannerAttachPhotos => 'Allega la foto scattata all\'elemento';
+
+  @override
+  String get scannerAddToCatalog => 'Aggiungi al catalogo';
+
+  @override
+  String get scannerSavedToCatalog => 'Salvato nel catalogo';
 
   @override
   String get storeTitle => 'Store Plugin';
@@ -299,19 +399,30 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String pluginUninstallMessage(String name) {
-    return 'Verrà rimosso \"$name\" ed eliminato definitivamente il suo database locale isolato, incluse note e dati di possesso.';
+    return 'Verrà rimosso \"$name\" ed eliminato definitivamente il suo database locale isolato, incluse note e foto locali.';
   }
 
   @override
   String get pluginExportJson => 'Esporta backup JSON';
 
   @override
-  String get pluginExportTitle => 'Backup esportato';
+  String get pluginImportJson => 'Importa backup JSON';
 
   @override
-  String pluginExportSummary(int count) {
-    return '$count elementi esportati in JSON.';
+  String get pluginExportTitle => 'Backup salvato';
+
+  @override
+  String pluginExportSummary(int count, String fileName) {
+    return '$count elementi esportati in $fileName.';
   }
+
+  @override
+  String pluginImportSummary(int imported, int updated, int skipped) {
+    return 'Importati $imported, aggiornati $updated, saltati $skipped.';
+  }
+
+  @override
+  String get shareFile => 'Condividi file';
 
   @override
   String get copyJson => 'Copia JSON';
@@ -332,6 +443,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsTitle => 'Impostazioni';
 
   @override
+  String get settingsAppearanceSection => 'Aspetto e Lingua';
+
+  @override
   String get settingsLanguageSection => 'Lingua';
 
   @override
@@ -348,7 +462,25 @@ class AppLocalizationsIt extends AppLocalizations {
       'I moduli non ancora tradotti nella lingua attiva usano automaticamente l\'inglese come fallback.';
 
   @override
-  String get settingsModulesSection => 'Moduli installati';
+  String get settingsThemeSection => 'Tema';
+
+  @override
+  String get settingsThemeSystem => 'Sistema';
+
+  @override
+  String get settingsThemeLight => 'Chiaro';
+
+  @override
+  String get settingsThemeDark => 'Scuro';
+
+  @override
+  String get settingsModulesSection => 'Gestione Moduli';
+
+  @override
+  String get settingsModuleSettingsTitle => 'Impostazioni modulo';
+
+  @override
+  String get settingsModulePreferences => 'Preferenze';
 
   @override
   String get settingsNoModules => 'Nessun modulo installato al momento.';
@@ -365,6 +497,48 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get settingsDataSection => 'Dati e Backup';
+
+  @override
+  String get settingsExportAll => 'Esporta backup globale (JSON)';
+
+  @override
+  String get settingsImportFile => 'Importa backup da file (JSON)';
+
+  @override
+  String get settingsLocalBackups => 'Backup locali salvati';
+
+  @override
+  String get settingsNoLocalBackups => 'Nessun file di backup locale salvato.';
+
+  @override
+  String get settingsPhotoStorage => 'Spazio foto locali';
+
+  @override
+  String get settingsCleanupPhotos => 'Pulisci foto inutilizzate';
+
+  @override
+  String settingsCleanupResult(int count) {
+    return 'Rimosse $count foto inutilizzate.';
+  }
+
+  @override
+  String get settingsResetAll => 'Azzera dati utente';
+
+  @override
+  String get settingsResetTitle => 'Azzerare i dati della collezione?';
+
+  @override
+  String get settingsResetMessage =>
+      'Verranno eliminati stato di possesso, note e foto locali mantenendo intatto il catalogo.';
+
+  @override
+  String get settingsResetDone => 'Dati utente azzerati.';
+
+  @override
+  String get settingsDiagnosticsSection => 'Info e Diagnostica';
+
+  @override
   String get settingsAppInfoSection => 'Informazioni';
 
   @override
@@ -373,6 +547,33 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get settingsOfflineBadge =>
       'Offline-first · SQLite isolato per modulo';
+
+  @override
+  String get settingsCameraPermission => 'Permesso fotocamera';
+
+  @override
+  String get settingsPhotosPermission => 'Permesso galleria';
+
+  @override
+  String get settingsOpenSystemSettings => 'Apri impostazioni di sistema';
+
+  @override
+  String get permGranted => 'Concesso';
+
+  @override
+  String get permDenied => 'Negato';
+
+  @override
+  String get permPermanentlyDenied => 'Negato definitivamente';
+
+  @override
+  String get permRestricted => 'Limitato (sistema)';
+
+  @override
+  String get permLimited => 'Accesso limitato';
+
+  @override
+  String get permUnavailable => 'Non disponibile';
 
   @override
   String get cancel => 'Annulla';
@@ -388,6 +589,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get clear => 'Pulisci';
+
+  @override
+  String get delete => 'Elimina';
 
   @override
   String get errorGeneric => 'Si è verificato un errore.';

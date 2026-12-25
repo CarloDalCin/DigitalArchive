@@ -461,8 +461,14 @@ abstract class AppLocalizations {
   /// No description provided for @detailPurchasePrice.
   ///
   /// In en, this message translates to:
-  /// **'Purchase price (€)'**
+  /// **'Purchase price'**
   String get detailPurchasePrice;
+
+  /// No description provided for @detailPurchasePriceWithCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase price ({currency})'**
+  String detailPurchasePriceWithCurrency(String currency);
 
   /// No description provided for @detailPurchasePriceHint.
   ///
@@ -506,6 +512,66 @@ abstract class AppLocalizations {
   /// **'Saved'**
   String get detailSaved;
 
+  /// No description provided for @detailDeprecatedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired from latest catalog'**
+  String get detailDeprecatedBadge;
+
+  /// No description provided for @detailReferenceMediaSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference image'**
+  String get detailReferenceMediaSection;
+
+  /// No description provided for @detailReferenceMediaEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No official reference image bundled offline for this item.'**
+  String get detailReferenceMediaEmpty;
+
+  /// No description provided for @detailUserPhotosSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photos'**
+  String get detailUserPhotosSection;
+
+  /// No description provided for @detailObversePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Obverse'**
+  String get detailObversePhoto;
+
+  /// No description provided for @detailReversePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get detailReversePhoto;
+
+  /// No description provided for @detailAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get detailAddPhoto;
+
+  /// No description provided for @detailRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get detailRemovePhoto;
+
+  /// No description provided for @detailPhotoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo attached'**
+  String get detailPhotoSaved;
+
+  /// No description provided for @detailPhotoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo removed'**
+  String get detailPhotoRemoved;
+
   /// No description provided for @quickToggleOwned.
   ///
   /// In en, this message translates to:
@@ -517,6 +583,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Marked as missing'**
   String get quickToggleMissing;
+
+  /// No description provided for @scanButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get scanButton;
+
+  /// No description provided for @scannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Item'**
+  String get scannerTitle;
+
+  /// No description provided for @scannerStepObverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 1: Obverse'**
+  String get scannerStepObverse;
+
+  /// No description provided for @scannerStepReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 2: Reverse (optional)'**
+  String get scannerStepReverse;
+
+  /// No description provided for @scannerStepReverseRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 2: Reverse (required)'**
+  String get scannerStepReverseRequired;
+
+  /// No description provided for @scannerTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture'**
+  String get scannerTakePhoto;
+
+  /// No description provided for @scannerPickGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get scannerPickGallery;
+
+  /// No description provided for @scannerRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get scannerRetake;
+
+  /// No description provided for @scannerSkipReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without reverse'**
+  String get scannerSkipReverse;
+
+  /// No description provided for @scannerContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to confirmation'**
+  String get scannerContinue;
+
+  /// No description provided for @scannerCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera preview is unavailable on this device or permission was denied. You can still pick a photo from your gallery.'**
+  String get scannerCameraUnavailable;
+
+  /// No description provided for @scannerAssistedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted mode · ML inactive'**
+  String get scannerAssistedBadge;
+
+  /// No description provided for @scannerAssistedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm item details'**
+  String get scannerAssistedTitle;
+
+  /// No description provided for @scannerAssistedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select fields below to locate the exact catalog item.'**
+  String get scannerAssistedSubtitle;
+
+  /// No description provided for @scannerMatchingItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching catalog items'**
+  String get scannerMatchingItems;
+
+  /// No description provided for @scannerNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No items match these criteria. Adjust your selection.'**
+  String get scannerNoMatches;
+
+  /// No description provided for @scannerSelectMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item to add it to your catalog.'**
+  String get scannerSelectMatch;
+
+  /// No description provided for @scannerAttachPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach captured photo(s) to this item'**
+  String get scannerAttachPhotos;
+
+  /// No description provided for @scannerAddToCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to catalog'**
+  String get scannerAddToCatalog;
+
+  /// No description provided for @scannerSavedToCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to catalog'**
+  String get scannerSavedToCatalog;
 
   /// No description provided for @storeTitle.
   ///
@@ -659,7 +845,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginUninstallMessage.
   ///
   /// In en, this message translates to:
-  /// **'This will remove \"{name}\" and permanently delete its isolated local database including ownership notes.'**
+  /// **'This will remove \"{name}\" and permanently delete its isolated local database including ownership notes and local photos.'**
   String pluginUninstallMessage(String name);
 
   /// No description provided for @pluginExportJson.
@@ -668,17 +854,35 @@ abstract class AppLocalizations {
   /// **'Export JSON backup'**
   String get pluginExportJson;
 
+  /// No description provided for @pluginImportJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Import JSON backup'**
+  String get pluginImportJson;
+
   /// No description provided for @pluginExportTitle.
   ///
   /// In en, this message translates to:
-  /// **'Backup exported'**
+  /// **'Backup saved'**
   String get pluginExportTitle;
 
   /// No description provided for @pluginExportSummary.
   ///
   /// In en, this message translates to:
-  /// **'{count} items exported to JSON.'**
-  String pluginExportSummary(int count);
+  /// **'{count} items exported to {fileName}.'**
+  String pluginExportSummary(int count, String fileName);
+
+  /// No description provided for @pluginImportSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {imported}, updated {updated}, skipped {skipped}.'**
+  String pluginImportSummary(int imported, int updated, int skipped);
+
+  /// No description provided for @shareFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Share file'**
+  String get shareFile;
 
   /// No description provided for @copyJson.
   ///
@@ -710,6 +914,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settingsTitle;
 
+  /// No description provided for @settingsAppearanceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance & Language'**
+  String get settingsAppearanceSection;
+
   /// No description provided for @settingsLanguageSection.
   ///
   /// In en, this message translates to:
@@ -740,11 +950,47 @@ abstract class AppLocalizations {
   /// **'Modules without a translation in the active language fall back automatically to English.'**
   String get settingsLanguageHint;
 
+  /// No description provided for @settingsThemeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsThemeSection;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
   /// No description provided for @settingsModulesSection.
   ///
   /// In en, this message translates to:
-  /// **'Installed modules'**
+  /// **'Module Management'**
   String get settingsModulesSection;
+
+  /// No description provided for @settingsModuleSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Module Settings'**
+  String get settingsModuleSettingsTitle;
+
+  /// No description provided for @settingsModulePreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsModulePreferences;
 
   /// No description provided for @settingsNoModules.
   ///
@@ -770,6 +1016,84 @@ abstract class AppLocalizations {
   /// **'Languages: {locales}'**
   String settingsSupportedLocalesLabel(String locales);
 
+  /// No description provided for @settingsDataSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Data & Backup'**
+  String get settingsDataSection;
+
+  /// No description provided for @settingsExportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Export global backup (JSON)'**
+  String get settingsExportAll;
+
+  /// No description provided for @settingsImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import backup from file (JSON)'**
+  String get settingsImportFile;
+
+  /// No description provided for @settingsLocalBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved local backups'**
+  String get settingsLocalBackups;
+
+  /// No description provided for @settingsNoLocalBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'No local backup files saved yet.'**
+  String get settingsNoLocalBackups;
+
+  /// No description provided for @settingsPhotoStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Local photos storage'**
+  String get settingsPhotoStorage;
+
+  /// No description provided for @settingsCleanupPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean unused photos'**
+  String get settingsCleanupPhotos;
+
+  /// No description provided for @settingsCleanupResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {count} unused photo(s).'**
+  String settingsCleanupResult(int count);
+
+  /// No description provided for @settingsResetAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset user data'**
+  String get settingsResetAll;
+
+  /// No description provided for @settingsResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset collection data?'**
+  String get settingsResetTitle;
+
+  /// No description provided for @settingsResetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This clears ownership state, notes, and local photos while keeping catalog definitions intact.'**
+  String get settingsResetMessage;
+
+  /// No description provided for @settingsResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'User data reset.'**
+  String get settingsResetDone;
+
+  /// No description provided for @settingsDiagnosticsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Info & Diagnostics'**
+  String get settingsDiagnosticsSection;
+
   /// No description provided for @settingsAppInfoSection.
   ///
   /// In en, this message translates to:
@@ -787,6 +1111,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline-first · Isolated SQLite per module'**
   String get settingsOfflineBadge;
+
+  /// No description provided for @settingsCameraPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission'**
+  String get settingsCameraPermission;
+
+  /// No description provided for @settingsPhotosPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo library permission'**
+  String get settingsPhotosPermission;
+
+  /// No description provided for @settingsOpenSystemSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open system settings'**
+  String get settingsOpenSystemSettings;
+
+  /// No description provided for @permGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted'**
+  String get permGranted;
+
+  /// No description provided for @permDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied'**
+  String get permDenied;
+
+  /// No description provided for @permPermanentlyDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied permanently'**
+  String get permPermanentlyDenied;
+
+  /// No description provided for @permRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted'**
+  String get permRestricted;
+
+  /// No description provided for @permLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited'**
+  String get permLimited;
+
+  /// No description provided for @permUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get permUnavailable;
 
   /// No description provided for @cancel.
   ///
@@ -817,6 +1195,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get clear;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
 
   /// No description provided for @errorGeneric.
   ///
