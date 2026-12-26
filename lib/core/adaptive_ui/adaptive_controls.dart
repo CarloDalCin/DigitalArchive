@@ -1,7 +1,11 @@
+import 'dart:ui';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/ui_style_controller.dart';
 import 'adaptive_platform.dart';
+import 'liquid_glass_surface.dart';
 
 /// Visual style variants for [AdaptiveButton].
 enum AdaptiveButtonVariant {
@@ -58,7 +62,8 @@ class AdaptiveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isCupertino(context)) {
+    final style = resolvedUiStyleOf(context);
+    if (style == ResolvedUiStyle.liquidGlass) {
       final effectiveIcon = cupertinoIcon ?? icon;
       final child = effectiveIcon == null
           ? Text(label, overflow: TextOverflow.ellipsis)
@@ -74,30 +79,45 @@ class AdaptiveButton extends StatelessWidget {
               ],
             );
 
-      return switch (variant) {
+      final button = switch (variant) {
         AdaptiveButtonVariant.primary => CupertinoButton.filled(
-            onPressed: onPressed,
-            child: child,
-          ),
+          onPressed: onPressed,
+          child: child,
+        ),
         AdaptiveButtonVariant.secondary => CupertinoButton.tinted(
-            onPressed: onPressed,
-            child: child,
-          ),
+          onPressed: onPressed,
+          child: child,
+        ),
         AdaptiveButtonVariant.destructive => CupertinoButton.filled(
-            color: CupertinoColors.systemRed.resolveFrom(context),
-            foregroundColor: CupertinoColors.white,
-            onPressed: onPressed,
-            child: child,
-          ),
+          color: CupertinoColors.systemRed.resolveFrom(context),
+          foregroundColor: CupertinoColors.white,
+          onPressed: onPressed,
+          child: child,
+        ),
         AdaptiveButtonVariant.text => CupertinoButton(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            onPressed: onPressed,
-            child: child,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          onPressed: onPressed,
+          child: child,
+        ),
       };
+      return LiquidPressScale(
+        enabled: onPressed != null,
+        pressedScale: 0.96,
+        child: button,
+      );
     }
 
     final colorScheme = Theme.of(context).colorScheme;
+    if (style == ResolvedUiStyle.materialLiquidFusion) {
+      return _FusionBoldButton(
+        label: label,
+        onPressed: onPressed,
+        variant: variant,
+        icon: icon,
+        colorScheme: colorScheme,
+      );
+    }
+
     return switch (variant) {
       AdaptiveButtonVariant.primary => icon != null
           ? FilledButton.icon(
@@ -148,6 +168,142 @@ class AdaptiveButton extends StatelessWidget {
               child: Text(label),
             ),
     };
+  }
+}
+
+class _FusionBoldButton extends StatelessWidget {
+  const _FusionBoldButton({
+    required this.label,
+    required this.onPressed,
+    required this.variant,
+    required this.colorScheme,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final AdaptiveButtonVariant variant;
+  final ColorScheme colorScheme;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    if (variant == AdaptiveButtonVariant.text) {
+      return LiquidPressScale(
+        enabled: enabled,
+        pressedScale: 0.95,
+        child: TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            textStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 19),
+                const SizedBox(width: 6),
+              ],
+              Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final (bg, fg, shadowColor) = switch (variant) {
+      AdaptiveButtonVariant.primary => (
+        colorScheme.primary,
+        colorScheme.onPrimary,
+        colorScheme.primary,
+      ),
+      AdaptiveButtonVariant.secondary => (
+        colorScheme.primaryContainer.withValues(alpha: 0.92),
+        colorScheme.onPrimaryContainer,
+        colorScheme.primary,
+      ),
+      AdaptiveButtonVariant.destructive => (
+        colorScheme.error,
+        colorScheme.onError,
+        colorScheme.error,
+      ),
+      AdaptiveButtonVariant.text => (
+        Colors.transparent,
+        colorScheme.primary,
+        Colors.transparent,
+      ),
+    };
+
+    final effectiveBg = enabled
+        ? bg
+        : colorScheme.onSurface.withValues(alpha: 0.12);
+    final effectiveFg = enabled
+        ? fg
+        : colorScheme.onSurface.withValues(alpha: 0.38);
+
+    return LiquidPressScale(
+      enabled: enabled,
+      pressedScale: 0.955,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: effectiveBg,
+          border: Border.all(
+            color: enabled
+                ? Colors.white.withValues(alpha: 0.28)
+                : Colors.transparent,
+            width: 0.9,
+          ),
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: shadowColor.withValues(alpha: 0.28),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : const [],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(
+                  color: effectiveFg,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.15,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 19, color: effectiveFg),
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(
+                      child: Text(label, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -223,7 +379,8 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isCupertino(context)) {
+    final style = resolvedUiStyleOf(context);
+    if (style == ResolvedUiStyle.liquidGlass) {
       return CupertinoSlidingSegmentedControl<T>(
         groupValue: selected,
         children: {
@@ -242,6 +399,94 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
             onChanged(value);
           }
         },
+      );
+    }
+
+    if (style == ResolvedUiStyle.materialLiquidFusion) {
+      final entries = segments.entries.toList(growable: false);
+      final selectedIdx = entries.indexWhere((e) => e.key == selected);
+      final safeIdx = selectedIdx < 0 ? 0 : selectedIdx;
+      final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
+      final isDark = theme.brightness == Brightness.dark;
+
+      return LiquidGlassSurface(
+        borderRadius: BorderRadius.circular(20),
+        blurSigma: 10,
+        enableBlur: true,
+        padding: const EdgeInsets.all(4),
+        tintColor: scheme.surfaceContainerHighest,
+        opacity: isDark ? 0.64 : 0.72,
+        boxShadow: const [],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final segmentWidth = constraints.maxWidth / entries.length;
+            return SizedBox(
+              height: 40,
+              child: Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    left: segmentWidth * safeIdx,
+                    top: 0,
+                    bottom: 0,
+                    width: segmentWidth,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.28),
+                          width: 0.8,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: scheme.primary.withValues(alpha: 0.28),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < entries.length; i++)
+                        Expanded(
+                          child: LiquidPressScale(
+                            pressedScale: 0.94,
+                            onTap: () => onChanged(entries[i].key),
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: Text(
+                                  entries[i].value,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: i == safeIdx
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: i == safeIdx
+                                        ? scheme.onPrimary
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       );
     }
 
@@ -376,52 +621,126 @@ class AdaptiveChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isCupertino(context)) {
+    final style = resolvedUiStyleOf(context);
+    if (style == ResolvedUiStyle.liquidGlass) {
       final primaryColor = adaptivePrimaryColor(context);
       final backgroundColor = selected
           ? primaryColor
-          : CupertinoColors.tertiarySystemFill.resolveFrom(context);
+          : CupertinoColors.tertiarySystemFill
+                .resolveFrom(context)
+                .withValues(alpha: 0.78);
       final foregroundColor = selected
           ? CupertinoColors.white
           : CupertinoColors.label.resolveFrom(context);
       final borderColor = selected
           ? primaryColor
-          : CupertinoColors.separator.resolveFrom(context);
+          : CupertinoColors.separator.resolveFrom(context).withValues(alpha: 0.5);
 
       return Semantics(
         button: true,
         selected: selected,
         enabled: onSelected != null,
-        child: CupertinoButton(
-          padding: EdgeInsets.zero,
-          minimumSize: Size.zero,
-          borderRadius: BorderRadius.circular(999),
-          onPressed: onSelected == null ? null : () => onSelected!(!selected),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: LiquidPressScale(
+          enabled: onSelected != null,
+          pressedScale: 0.94,
+          child: CupertinoButton(
+            padding: EdgeInsets.zero,
+            minimumSize: Size.zero,
+            borderRadius: BorderRadius.circular(999),
+            onPressed: onSelected == null ? null : () => onSelected!(!selected),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: borderColor, width: 0.6),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (avatar != null) ...[
+                    IconTheme(
+                      data: IconThemeData(color: foregroundColor, size: 16),
+                      child: avatar!,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: CupertinoTheme.of(context).textTheme.textStyle
+                        .copyWith(
+                          fontSize: 13,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: foregroundColor,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (style == ResolvedUiStyle.materialLiquidFusion) {
+      final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
+      final isDark = theme.brightness == Brightness.dark;
+      final bg = selected
+          ? scheme.primary
+          : scheme.surfaceContainerHigh.withValues(alpha: isDark ? 0.68 : 0.78);
+      final fg = selected ? scheme.onPrimary : scheme.onSurface;
+      final border = selected
+          ? Colors.white.withValues(alpha: 0.30)
+          : adaptiveSeparatorColor(context);
+
+      return Semantics(
+        button: true,
+        selected: selected,
+        enabled: onSelected != null,
+        child: LiquidPressScale(
+          enabled: onSelected != null,
+          pressedScale: 0.94,
+          onTap: onSelected == null ? null : () => onSelected!(!selected),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: backgroundColor,
+              color: bg,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: borderColor, width: 0.5),
+              border: Border.all(color: border, width: 0.8),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: scheme.primary.withValues(alpha: 0.28),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : const [],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (avatar != null) ...[
                   IconTheme(
-                    data: IconThemeData(color: foregroundColor, size: 16),
+                    data: IconThemeData(color: fg, size: 16),
                     child: avatar!,
                   ),
                   const SizedBox(width: 6),
                 ],
                 Text(
                   label,
-                  style: CupertinoTheme.of(context).textTheme.textStyle.copyWith(
-                        fontSize: 13,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w500,
-                        color: foregroundColor,
-                      ),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: fg,
+                  ),
                 ),
               ],
             ),
@@ -624,7 +943,8 @@ Future<bool> showAdaptiveConfirmDialog({
   required String cancelLabel,
   bool isDestructive = false,
 }) async {
-  if (isCupertino(context)) {
+  final style = resolvedUiStyleOf(context);
+  if (style == ResolvedUiStyle.liquidGlass) {
     final result = await showCupertinoDialog<bool>(
       context: context,
       builder: (dialogContext) => CupertinoAlertDialog(
@@ -644,6 +964,83 @@ Future<bool> showAdaptiveConfirmDialog({
           ),
         ],
       ),
+    );
+    return result ?? false;
+  }
+
+  if (style == ResolvedUiStyle.materialLiquidFusion) {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final scheme = theme.colorScheme;
+        final isDark = theme.brightness == Brightness.dark;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh.withValues(
+                    alpha: isDark ? 0.84 : 0.90,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: Colors.white.withValues(
+                      alpha: isDark ? 0.16 : 0.72,
+                    ),
+                    width: 0.9,
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      message,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        AdaptiveButton(
+                          label: cancelLabel,
+                          variant: AdaptiveButtonVariant.text,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
+                        ),
+                        const SizedBox(width: 8),
+                        AdaptiveButton(
+                          label: confirmLabel,
+                          variant: isDestructive
+                              ? AdaptiveButtonVariant.destructive
+                              : AdaptiveButtonVariant.primary,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(true),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
     return result ?? false;
   }

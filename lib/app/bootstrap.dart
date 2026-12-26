@@ -10,6 +10,7 @@ import '../core/storage/backup_file_service.dart';
 import '../core/storage/photo_storage_service.dart';
 import '../core/storage/preview_image_cache_service.dart';
 import '../core/theme/theme_controller.dart';
+import '../core/theme/ui_style_controller.dart';
 import '../modules/euro_coins/euro_coins_module.dart';
 import 'providers.dart';
 
@@ -25,6 +26,7 @@ class AppBootstrap {
     required this.permissionDiagnosticsService,
     required this.initialLocalePreference,
     required this.initialThemePreference,
+    required this.initialUiStylePreference,
     required this.initialDefaultCurrency,
     required this.initialPreviewDownloadPolicy,
     required this.initialDefaultCondition,
@@ -39,6 +41,7 @@ class AppBootstrap {
   final PermissionDiagnosticsService permissionDiagnosticsService;
   final AppLocalePreference initialLocalePreference;
   final AppThemePreference initialThemePreference;
+  final AppUiStylePreference initialUiStylePreference;
   final DefaultCurrencyPreference initialDefaultCurrency;
   final PreviewDownloadPolicy initialPreviewDownloadPolicy;
   final DefaultConditionPreference initialDefaultCondition;
@@ -57,6 +60,9 @@ class AppBootstrap {
     ),
     initialLocalePreferenceProvider.overrideWithValue(initialLocalePreference),
     initialThemePreferenceProvider.overrideWithValue(initialThemePreference),
+    initialUiStylePreferenceProvider.overrideWithValue(
+      initialUiStylePreference,
+    ),
     initialDefaultCurrencyProvider.overrideWithValue(initialDefaultCurrency),
     initialPreviewDownloadPolicyProvider.overrideWithValue(
       initialPreviewDownloadPolicy,
@@ -107,6 +113,9 @@ Future<AppBootstrap> bootstrapApp({
   final savedThemeRaw = await coreDb.getPreference(kThemePreferenceKey);
   final initialTheme = AppThemePreference.fromStorageValue(savedThemeRaw);
 
+  final savedUiStyleRaw = await coreDb.getPreference(kUiStylePreferenceKey);
+  final initialUiStyle = AppUiStylePreference.fromStorageValue(savedUiStyleRaw);
+
   final savedCurrencyRaw =
       await coreDb.getPreference(kDefaultCurrencyPreferenceKey);
   final initialCurrency =
@@ -132,6 +141,7 @@ Future<AppBootstrap> bootstrapApp({
     permissionDiagnosticsService: diagnostics,
     initialLocalePreference: initialLocale,
     initialThemePreference: initialTheme,
+    initialUiStylePreference: initialUiStyle,
     initialDefaultCurrency: initialCurrency,
     initialPreviewDownloadPolicy: initialPreviewPolicy,
     initialDefaultCondition: initialDefaultCondition,

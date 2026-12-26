@@ -175,7 +175,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get gradeG => 'Discreto (D / G)';
 
   @override
+  String get gradeCirculated => 'Circolata';
+
+  @override
   String get gradeUnspecified => 'Non specificato';
+
+  @override
+  String duplicateBadge(int count) {
+    return 'Doppione (x$count)';
+  }
 
   @override
   String get detailTitle => 'Scheda Elemento';
@@ -185,6 +193,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get detailOwnershipSection => 'Possesso e Stato';
+
+  @override
+  String get detailOwnedToggle => 'Posseduta';
+
+  @override
+  String get detailMoreDetails => 'Altri dettagli';
 
   @override
   String get detailStatus => 'Stato';
@@ -443,7 +457,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsTitle => 'Impostazioni';
 
   @override
-  String get settingsAppearanceSection => 'Aspetto e Lingua';
+  String get settingsAppearanceSection => 'Aspetto e Preferenze';
 
   @override
   String get settingsLanguageSection => 'Lingua';
@@ -474,7 +488,68 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsThemeDark => 'Scuro';
 
   @override
-  String get settingsModulesSection => 'Gestione Moduli';
+  String get settingsUiStyle => 'Stile interfaccia';
+
+  @override
+  String get uiStyleNative => 'Nativo dispositivo (Predefinito)';
+
+  @override
+  String get uiStyleNativeDesc => 'Material 3 su Android, Liquid Glass su iOS';
+
+  @override
+  String get uiStyleMaterial3 => 'Material 3';
+
+  @override
+  String get uiStyleMaterial3Desc =>
+      'Componenti nativi Material 3 e colori espressivi';
+
+  @override
+  String get uiStyleLiquidGlass => 'Liquid Glass';
+
+  @override
+  String get uiStyleLiquidGlassDesc =>
+      'Componenti nativi iOS Cupertino con vetro satinato e animazioni fluide';
+
+  @override
+  String get uiStyleFusion => 'Material 3 × Liquid Glass';
+
+  @override
+  String get uiStyleFusionDesc =>
+      'Animazioni fluide Liquid Glass e leggera trasparenza frosted uniti a tasti bold e colori Material 3';
+
+  @override
+  String get settingsDefaultCurrency => 'Valuta predefinita';
+
+  @override
+  String get settingsCollectionSection => 'Collezione e Immagini';
+
+  @override
+  String get settingsPreviewDownload => 'Download anteprime immagini';
+
+  @override
+  String get previewPolicyAlways => 'Sempre';
+
+  @override
+  String get previewPolicyWifi => 'Solo Wi-Fi';
+
+  @override
+  String get previewPolicyDisabled => 'Disattivo';
+
+  @override
+  String get settingsDefaultCondition => 'Conservazione predefinita';
+
+  @override
+  String get settingsCollectionMode => 'Modalità collezione';
+
+  @override
+  String get settingsClearPreviewCache => 'Svuota cache anteprime';
+
+  @override
+  String get settingsPreviewCacheCleared =>
+      'Cache anteprime svuotata (le foto personali restano intatte).';
+
+  @override
+  String get settingsModulesSection => 'Moduli';
 
   @override
   String get settingsModuleSettingsTitle => 'Impostazioni modulo';
@@ -533,10 +608,23 @@ class AppLocalizationsIt extends AppLocalizations {
       'Verranno eliminati stato di possesso, note e foto locali mantenendo intatto il catalogo.';
 
   @override
+  String get settingsResetConfirmStep2Title => 'Conferma definitiva';
+
+  @override
+  String get settingsResetConfirmStep2Message =>
+      'Sei davvero sicuro? Stati di possesso, prezzi, note e foto personali verranno eliminati definitivamente.';
+
+  @override
   String get settingsResetDone => 'Dati utente azzerati.';
 
   @override
   String get settingsDiagnosticsSection => 'Info e Diagnostica';
+
+  @override
+  String get settingsInfoSection => 'Info';
+
+  @override
+  String get settingsDiagnosticsRow => 'Diagnostica';
 
   @override
   String get settingsAppInfoSection => 'Informazioni';

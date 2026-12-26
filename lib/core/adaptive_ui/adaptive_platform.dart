@@ -1,26 +1,46 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Returns `true` when the active platform should render Cupertino (iOS/macOS)
+import '../theme/ui_style_controller.dart';
+import 'liquid_glass_surface.dart';
+
+/// Returns the active resolved UI style for the current subtree.
+ResolvedUiStyle resolvedUiStyleOf(BuildContext context) {
+  return AdaptiveUiStyleScope.of(context);
+}
+
+/// Returns `true` when the active style renders native Cupertino / Liquid Glass
 /// widgets and conventions.
-///
-/// Uses `Theme.of(context).platform`, which respects `defaultTargetPlatform`,
-/// `debugDefaultTargetPlatformOverride`, and explicit `ThemeData(platform: ...)`
-/// overrides in widget tests.
 bool isCupertino(BuildContext context) {
-  final platform = Theme.of(context).platform;
-  return platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+  return resolvedUiStyleOf(context) == ResolvedUiStyle.liquidGlass;
 }
 
-/// Primary elevated/card surface color adapted for the active platform.
+/// Alias highlighting Liquid Glass styling checks.
+bool isLiquidGlass(BuildContext context) => isCupertino(context);
+
+/// Returns `true` when the active style renders the Material 3 × Liquid Glass
+/// fusion theme.
+bool isMaterialLiquidFusion(BuildContext context) {
+  return resolvedUiStyleOf(context) == ResolvedUiStyle.materialLiquidFusion;
+}
+
+/// Primary elevated/card surface color adapted for the active UI style.
 Color adaptiveSurfaceColor(BuildContext context) {
-  if (isCupertino(context)) {
-    return CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+  final style = resolvedUiStyleOf(context);
+  if (style == ResolvedUiStyle.liquidGlass) {
+    return CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context)
+        .withValues(alpha: 0.86);
   }
-  return Theme.of(context).colorScheme.surfaceContainerLow;
+  final scheme = Theme.of(context).colorScheme;
+  if (style == ResolvedUiStyle.materialLiquidFusion) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return scheme.surfaceContainerLow.withValues(alpha: isDark ? 0.76 : 0.84);
+  }
+  return scheme.surfaceContainerLow;
 }
 
-/// Grouped screen background color adapted for the active platform.
+/// Grouped screen background color adapted for the active UI style.
 Color adaptiveGroupedBackgroundColor(BuildContext context) {
   if (isCupertino(context)) {
     return CupertinoColors.systemGroupedBackground.resolveFrom(context);
@@ -28,7 +48,7 @@ Color adaptiveGroupedBackgroundColor(BuildContext context) {
   return Theme.of(context).colorScheme.surface;
 }
 
-/// Primary accent/action color adapted for the active platform.
+/// Primary accent/action color adapted for the active UI style.
 Color adaptivePrimaryColor(BuildContext context) {
   if (isCupertino(context)) {
     return CupertinoDynamicColor.resolve(
@@ -39,7 +59,7 @@ Color adaptivePrimaryColor(BuildContext context) {
   return Theme.of(context).colorScheme.primary;
 }
 
-/// Secondary label/subtitle text color adapted for the active platform.
+/// Secondary label/subtitle text color adapted for the active UI style.
 Color adaptiveSecondaryTextColor(BuildContext context) {
   if (isCupertino(context)) {
     return CupertinoColors.secondaryLabel.resolveFrom(context);
@@ -47,30 +67,56 @@ Color adaptiveSecondaryTextColor(BuildContext context) {
   return Theme.of(context).colorScheme.onSurfaceVariant;
 }
 
-/// Hairline separator/divider color adapted for the active platform.
+/// Hairline separator/divider color adapted for the active UI style.
 Color adaptiveSeparatorColor(BuildContext context) {
-  if (isCupertino(context)) {
+  final style = resolvedUiStyleOf(context);
+  if (style == ResolvedUiStyle.liquidGlass) {
     return CupertinoColors.separator.resolveFrom(context);
   }
-  return Theme.of(context).colorScheme.outlineVariant;
+  final scheme = Theme.of(context).colorScheme;
+  if (style == ResolvedUiStyle.materialLiquidFusion) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : scheme.outlineVariant.withValues(alpha: 0.55);
+  }
+  return scheme.outlineVariant;
 }
 
 /// Shows a brief, non-blocking feedback message.
 ///
-/// On Material platforms this uses [ScaffoldMessenger.showSnackBar] (falling
-/// back to an overlay toast pill if no [ScaffoldMessenger] is present). On
-/// Cupertino platforms this renders a pure non-blocking [OverlayEntry] pill so
-/// it never depends on `ScaffoldMessenger` or `Material`.
+/// On Material platforms this uses [ScaffoldMessenger.showSnackBar] (with a
+/// sleek translucent rounded pill in Fusion mode). On Liquid Glass / Cupertino
+/// platforms this renders a pure non-blocking frosted overlay pill.
 void showAdaptiveFeedbackBanner(BuildContext context, String message) {
-  if (!isCupertino(context)) {
+  final style = resolvedUiStyleOf(context);
+  if (style != ResolvedUiStyle.liquidGlass) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger != null) {
+      final isFusion = style == ResolvedUiStyle.materialLiquidFusion;
+      final scheme = Theme.of(context).colorScheme;
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(message),
+            content: Text(
+              message,
+              style: isFusion
+                  ? TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onInverseSurface,
+                    )
+                  : null,
+            ),
             behavior: SnackBarBehavior.floating,
+            backgroundColor: isFusion
+                ? scheme.inverseSurface.withValues(alpha: 0.88)
+                : null,
+            shape: isFusion
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  )
+                : null,
           ),
         );
       return;

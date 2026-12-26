@@ -175,7 +175,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gradeG => 'G (Good)';
 
   @override
+  String get gradeCirculated => 'Circulated';
+
+  @override
   String get gradeUnspecified => 'Not specified';
+
+  @override
+  String duplicateBadge(int count) {
+    return 'Duplicate (x$count)';
+  }
 
   @override
   String get detailTitle => 'Item Details';
@@ -185,6 +193,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailOwnershipSection => 'Ownership & Tracking';
+
+  @override
+  String get detailOwnedToggle => 'In collection';
+
+  @override
+  String get detailMoreDetails => 'More details';
 
   @override
   String get detailStatus => 'Status';
@@ -441,7 +455,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
-  String get settingsAppearanceSection => 'Appearance & Language';
+  String get settingsAppearanceSection => 'Appearance & Preferences';
 
   @override
   String get settingsLanguageSection => 'Language';
@@ -472,7 +486,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsThemeDark => 'Dark';
 
   @override
-  String get settingsModulesSection => 'Module Management';
+  String get settingsUiStyle => 'Interface style';
+
+  @override
+  String get uiStyleNative => 'Native device (Default)';
+
+  @override
+  String get uiStyleNativeDesc => 'Material 3 on Android, Liquid Glass on iOS';
+
+  @override
+  String get uiStyleMaterial3 => 'Material 3';
+
+  @override
+  String get uiStyleMaterial3Desc =>
+      'Native Android Material 3 components and expressive colors';
+
+  @override
+  String get uiStyleLiquidGlass => 'Liquid Glass';
+
+  @override
+  String get uiStyleLiquidGlassDesc =>
+      'Native iOS Cupertino components with frosted glass and fluid motion';
+
+  @override
+  String get uiStyleFusion => 'Material 3 × Liquid Glass';
+
+  @override
+  String get uiStyleFusionDesc =>
+      'Fluid liquid animations and light frosted glass with bold Material 3 buttons and colors';
+
+  @override
+  String get settingsDefaultCurrency => 'Default currency';
+
+  @override
+  String get settingsCollectionSection => 'Collection & Images';
+
+  @override
+  String get settingsPreviewDownload => 'Download preview images';
+
+  @override
+  String get previewPolicyAlways => 'Always';
+
+  @override
+  String get previewPolicyWifi => 'Wi-Fi only';
+
+  @override
+  String get previewPolicyDisabled => 'Off (offline)';
+
+  @override
+  String get settingsDefaultCondition => 'Default condition';
+
+  @override
+  String get settingsCollectionMode => 'Collection mode';
+
+  @override
+  String get settingsClearPreviewCache => 'Clear preview cache';
+
+  @override
+  String get settingsPreviewCacheCleared =>
+      'Preview cache cleared (user photos untouched).';
+
+  @override
+  String get settingsModulesSection => 'Modules';
 
   @override
   String get settingsModuleSettingsTitle => 'Module Settings';
@@ -531,10 +606,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'This clears ownership state, notes, and local photos while keeping catalog definitions intact.';
 
   @override
+  String get settingsResetConfirmStep2Title => 'Final confirmation';
+
+  @override
+  String get settingsResetConfirmStep2Message =>
+      'Are you sure? Ownership states, purchase prices, notes, and personal photos will be permanently deleted.';
+
+  @override
   String get settingsResetDone => 'User data reset.';
 
   @override
   String get settingsDiagnosticsSection => 'Info & Diagnostics';
+
+  @override
+  String get settingsInfoSection => 'Info';
+
+  @override
+  String get settingsDiagnosticsRow => 'Diagnostics';
 
   @override
   String get settingsAppInfoSection => 'About';

@@ -416,11 +416,23 @@ abstract class AppLocalizations {
   /// **'G (Good)'**
   String get gradeG;
 
+  /// No description provided for @gradeCirculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Circulated'**
+  String get gradeCirculated;
+
   /// No description provided for @gradeUnspecified.
   ///
   /// In en, this message translates to:
   /// **'Not specified'**
   String get gradeUnspecified;
+
+  /// No description provided for @duplicateBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate (x{count})'**
+  String duplicateBadge(int count);
 
   /// No description provided for @detailTitle.
   ///
@@ -439,6 +451,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ownership & Tracking'**
   String get detailOwnershipSection;
+
+  /// No description provided for @detailOwnedToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'In collection'**
+  String get detailOwnedToggle;
+
+  /// No description provided for @detailMoreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get detailMoreDetails;
 
   /// No description provided for @detailStatus.
   ///
@@ -917,7 +941,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppearanceSection.
   ///
   /// In en, this message translates to:
-  /// **'Appearance & Language'**
+  /// **'Appearance & Preferences'**
   String get settingsAppearanceSection;
 
   /// No description provided for @settingsLanguageSection.
@@ -974,10 +998,124 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get settingsThemeDark;
 
+  /// No description provided for @settingsUiStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface style'**
+  String get settingsUiStyle;
+
+  /// No description provided for @uiStyleNative.
+  ///
+  /// In en, this message translates to:
+  /// **'Native device (Default)'**
+  String get uiStyleNative;
+
+  /// No description provided for @uiStyleNativeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Material 3 on Android, Liquid Glass on iOS'**
+  String get uiStyleNativeDesc;
+
+  /// No description provided for @uiStyleMaterial3.
+  ///
+  /// In en, this message translates to:
+  /// **'Material 3'**
+  String get uiStyleMaterial3;
+
+  /// No description provided for @uiStyleMaterial3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Native Android Material 3 components and expressive colors'**
+  String get uiStyleMaterial3Desc;
+
+  /// No description provided for @uiStyleLiquidGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid Glass'**
+  String get uiStyleLiquidGlass;
+
+  /// No description provided for @uiStyleLiquidGlassDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Native iOS Cupertino components with frosted glass and fluid motion'**
+  String get uiStyleLiquidGlassDesc;
+
+  /// No description provided for @uiStyleFusion.
+  ///
+  /// In en, this message translates to:
+  /// **'Material 3 × Liquid Glass'**
+  String get uiStyleFusion;
+
+  /// No description provided for @uiStyleFusionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fluid liquid animations and light frosted glass with bold Material 3 buttons and colors'**
+  String get uiStyleFusionDesc;
+
+  /// No description provided for @settingsDefaultCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Default currency'**
+  String get settingsDefaultCurrency;
+
+  /// No description provided for @settingsCollectionSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection & Images'**
+  String get settingsCollectionSection;
+
+  /// No description provided for @settingsPreviewDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download preview images'**
+  String get settingsPreviewDownload;
+
+  /// No description provided for @previewPolicyAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get previewPolicyAlways;
+
+  /// No description provided for @previewPolicyWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi only'**
+  String get previewPolicyWifi;
+
+  /// No description provided for @previewPolicyDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Off (offline)'**
+  String get previewPolicyDisabled;
+
+  /// No description provided for @settingsDefaultCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Default condition'**
+  String get settingsDefaultCondition;
+
+  /// No description provided for @settingsCollectionMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection mode'**
+  String get settingsCollectionMode;
+
+  /// No description provided for @settingsClearPreviewCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear preview cache'**
+  String get settingsClearPreviewCache;
+
+  /// No description provided for @settingsPreviewCacheCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview cache cleared (user photos untouched).'**
+  String get settingsPreviewCacheCleared;
+
   /// No description provided for @settingsModulesSection.
   ///
   /// In en, this message translates to:
-  /// **'Module Management'**
+  /// **'Modules'**
   String get settingsModulesSection;
 
   /// No description provided for @settingsModuleSettingsTitle.
@@ -1082,6 +1220,18 @@ abstract class AppLocalizations {
   /// **'This clears ownership state, notes, and local photos while keeping catalog definitions intact.'**
   String get settingsResetMessage;
 
+  /// No description provided for @settingsResetConfirmStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Final confirmation'**
+  String get settingsResetConfirmStep2Title;
+
+  /// No description provided for @settingsResetConfirmStep2Message.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure? Ownership states, purchase prices, notes, and personal photos will be permanently deleted.'**
+  String get settingsResetConfirmStep2Message;
+
   /// No description provided for @settingsResetDone.
   ///
   /// In en, this message translates to:
@@ -1093,6 +1243,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Info & Diagnostics'**
   String get settingsDiagnosticsSection;
+
+  /// No description provided for @settingsInfoSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get settingsInfoSection;
+
+  /// No description provided for @settingsDiagnosticsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get settingsDiagnosticsRow;
 
   /// No description provided for @settingsAppInfoSection.
   ///

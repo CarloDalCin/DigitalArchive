@@ -1,10 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/ui_style_controller.dart';
 import 'adaptive_platform.dart';
+import 'liquid_glass_surface.dart';
 
-/// Platform-adaptive search input rendering a pill-shaped Material 3 [TextField]
-/// on Android and a [CupertinoSearchTextField] on iOS/macOS.
+/// Style-adaptive search input rendering a Material 3 pill [TextField], a
+/// translucent Liquid Glass [CupertinoSearchTextField], or a frosted Fusion
+/// glass search capsule.
 class AdaptiveSearchBar extends StatefulWidget {
   const AdaptiveSearchBar({
     super.key,
@@ -83,17 +86,71 @@ class _AdaptiveSearchBarState extends State<AdaptiveSearchBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (isCupertino(context)) {
+    final style = resolvedUiStyleOf(context);
+    if (style == ResolvedUiStyle.liquidGlass) {
       return CupertinoSearchTextField(
         controller: _effectiveController,
         placeholder: widget.placeholder,
+        backgroundColor: CupertinoColors.tertiarySystemFill
+            .resolveFrom(context)
+            .withValues(alpha: 0.72),
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
         onSuffixTap: _handleClear,
       );
     }
 
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    if (style == ResolvedUiStyle.materialLiquidFusion) {
+      final isDark = theme.brightness == Brightness.dark;
+      return LiquidGlassSurface(
+        borderRadius: BorderRadius.circular(28),
+        blurSigma: 12,
+        enableBlur: true,
+        tintColor: isDark ? colorScheme.surfaceContainerHigh : Colors.white,
+        opacity: isDark ? 0.68 : 0.80,
+        child: TextField(
+          controller: _effectiveController,
+          textInputAction: TextInputAction.search,
+          onChanged: widget.onChanged,
+          onSubmitted: widget.onSubmitted,
+          style: const TextStyle(fontWeight: FontWeight.w500),
+          decoration: InputDecoration(
+            hintText: widget.placeholder,
+            prefixIcon: Icon(Icons.search, color: colorScheme.primary),
+            suffixIcon: _hasText
+                ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: _handleClear,
+                  )
+                : null,
+            filled: false,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(28),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(28),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(28),
+              borderSide: BorderSide(
+                color: colorScheme.primary,
+                width: 1.8,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return TextField(
       controller: _effectiveController,
       textInputAction: TextInputAction.search,

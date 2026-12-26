@@ -15,9 +15,9 @@ import 'providers.dart';
 
 const Color _seedColor = Color(0xFF1D4ED8);
 
-/// Root adaptive application rendering [CupertinoApp] on iOS/macOS and
-/// Material 3 [MaterialApp] on Android, honoring both locale and explicit
-/// System / Light / Dark theme preferences on both platforms.
+/// Root adaptive application honoring both locale/theme preferences and the
+/// user-selectable UI style (Native Device default, Material 3, Liquid Glass,
+/// or Material 3 × Liquid Glass Fusion).
 class DigitalArchiveApp extends ConsumerWidget {
   const DigitalArchiveApp({
     super.key,
@@ -26,13 +26,68 @@ class DigitalArchiveApp extends ConsumerWidget {
 
   final TargetPlatform? platformOverride;
 
+  ThemeData _buildMaterialTheme({
+    required Brightness brightness,
+    required TargetPlatform platform,
+    required bool isFusion,
+  }) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: _seedColor,
+      brightness: brightness,
+    );
+    final base = ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      platform: platform,
+    );
+    if (!isFusion) return base;
+
+    final boldText = base.textTheme.copyWith(
+      titleLarge: base.textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.2,
+      ),
+      titleMedium: base.textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+      labelLarge: base.textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+    );
+
+    return base.copyWith(
+      textTheme: boldText,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: scheme.surfaceContainerLow.withValues(
+          alpha: brightness == Brightness.dark ? 0.74 : 0.84,
+        ),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final localePref = ref.watch(localePreferenceProvider);
     final themePref = ref.watch(themePreferenceProvider);
+    final uiStylePref = ref.watch(uiStylePreferenceProvider);
     final effectivePlatform = platformOverride ?? defaultTargetPlatform;
-    final useCupertino = effectivePlatform == TargetPlatform.iOS ||
-        effectivePlatform == TargetPlatform.macOS;
+    final resolvedStyle = uiStylePref.resolveForPlatform(effectivePlatform);
 
     const delegates = <LocalizationsDelegate<dynamic>>[
       AppLocalizations.delegate,
@@ -51,13 +106,14 @@ class DigitalArchiveApp extends ConsumerWidget {
       return resolveEffectiveLocale(localePref, firstDevice);
     }
 
-    if (useCupertino) {
+    if (resolvedStyle == ResolvedUiStyle.liquidGlass) {
       final cupertinoBrightness = themePref.cupertinoBrightness;
       final platformBrightness =
           MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
       final resolvedBrightness = cupertinoBrightness ?? platformBrightness;
 
       return CupertinoApp(
+        key: const ValueKey('cupertino_app'),
         title: 'Digital Archive',
         debugShowCheckedModeBanner: false,
         theme: CupertinoThemeData(
@@ -68,41 +124,50 @@ class DigitalArchiveApp extends ConsumerWidget {
         supportedLocales: kSupportedAppLocales,
         localizationsDelegates: delegates,
         localeListResolutionCallback: resolveLocale,
-        builder: (context, child) => Theme(
-          data: ThemeData(
-            platform: effectivePlatform,
-            brightness: resolvedBrightness,
+        builder: (context, child) => AdaptiveUiStyleScope(
+          style: resolvedStyle,
+          child: Theme(
+            data: ThemeData(
+              platform: TargetPlatform.iOS,
+              brightness: resolvedBrightness,
+            ),
+            child: child ?? const SizedBox.shrink(),
           ),
-          child: child ?? const SizedBox.shrink(),
         ),
         home: const _RootShell(),
       );
     }
 
+    final isFusion = resolvedStyle == ResolvedUiStyle.materialLiquidFusion;
     return MaterialApp(
+      key: const ValueKey('material_app'),
       title: 'Digital Archive',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _seedColor,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        platform: effectivePlatform,
+      theme: _buildMaterialTheme(
+        brightness: Brightness.light,
+        platform: effectivePlatform == TargetPlatform.iOS ||
+                effectivePlatform == TargetPlatform.macOS
+            ? TargetPlatform.android
+            : effectivePlatform,
+        isFusion: isFusion,
       ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _seedColor,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-        platform: effectivePlatform,
+      darkTheme: _buildMaterialTheme(
+        brightness: Brightness.dark,
+        platform: effectivePlatform == TargetPlatform.iOS ||
+                effectivePlatform == TargetPlatform.macOS
+            ? TargetPlatform.android
+            : effectivePlatform,
+        isFusion: isFusion,
       ),
       themeMode: themePref.materialThemeMode,
       locale: localePref.locale,
       supportedLocales: kSupportedAppLocales,
       localizationsDelegates: delegates,
       localeListResolutionCallback: resolveLocale,
+      builder: (context, child) => AdaptiveUiStyleScope(
+        style: resolvedStyle,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const _RootShell(),
     );
   }

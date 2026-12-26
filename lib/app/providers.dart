@@ -17,6 +17,7 @@ import '../core/storage/preview_image_cache_service.dart';
 import '../core/store/plugin_store_models.dart';
 import '../core/store/plugin_store_repository.dart';
 import '../core/theme/theme_controller.dart';
+import '../core/theme/ui_style_controller.dart';
 
 /// Overridden in `bootstrap.dart` (or in tests with in-memory instances).
 final coreDatabaseProvider = Provider<CoreDatabase>(
@@ -37,6 +38,10 @@ final initialLocalePreferenceProvider = Provider<AppLocalePreference>(
 
 final initialThemePreferenceProvider = Provider<AppThemePreference>(
   (ref) => AppThemePreference.system,
+);
+
+final initialUiStylePreferenceProvider = Provider<AppUiStylePreference>(
+  (ref) => AppUiStylePreference.nativeDevice,
 );
 
 final initialDefaultCurrencyProvider = Provider<DefaultCurrencyPreference>(
@@ -107,6 +112,23 @@ class ThemePreferenceNotifier extends Notifier<AppThemePreference> {
     await ref
         .read(coreDatabaseProvider)
         .setPreference(kThemePreferenceKey, preference.storageValue);
+  }
+}
+
+final uiStylePreferenceProvider =
+    NotifierProvider<UiStylePreferenceNotifier, AppUiStylePreference>(
+      UiStylePreferenceNotifier.new,
+    );
+
+class UiStylePreferenceNotifier extends Notifier<AppUiStylePreference> {
+  @override
+  AppUiStylePreference build() => ref.read(initialUiStylePreferenceProvider);
+
+  Future<void> setPreference(AppUiStylePreference preference) async {
+    state = preference;
+    await ref
+        .read(coreDatabaseProvider)
+        .setPreference(kUiStylePreferenceKey, preference.storageValue);
   }
 }
 
