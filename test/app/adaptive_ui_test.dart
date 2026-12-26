@@ -4,14 +4,18 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:digital_archive/app/app.dart';
 import 'package:digital_archive/app/bootstrap.dart';
 import 'package:digital_archive/app/providers.dart';
+import 'package:digital_archive/core/adaptive_ui/adaptive_ui.dart';
 import 'package:digital_archive/core/database/core_database.dart';
 import 'package:digital_archive/core/database/module_db_factory.dart';
 import 'package:digital_archive/core/diagnostics/permission_diagnostics_service.dart';
 import 'package:digital_archive/core/domain/module_scanner.dart';
 import 'package:digital_archive/core/storage/backup_file_service.dart';
 import 'package:digital_archive/core/storage/photo_storage_service.dart';
+import 'package:digital_archive/core/storage/preview_image_cache_service.dart';
 import 'package:digital_archive/core/store/plugin_store_repository.dart';
+import 'package:digital_archive/features/item_detail/item_detail_screen.dart';
 import 'package:digital_archive/features/scanner/scan_confirmation_sheet.dart';
+import 'package:digital_archive/l10n/app_localizations.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +53,10 @@ void main() {
         coreDatabaseOverride: coreDb,
         dbFactoryOverride: InMemoryModuleDbFactory(),
         photoStorageOverride: PhotoStorageService(baseDirectory: tempDir),
+        previewImageCacheOverride: PreviewImageCacheService(
+          baseDirectory: tempDir,
+          httpFetcherOverride: (_, _) async => null,
+        ),
         backupFileOverride: LocalBackupFileService(baseDirectory: tempDir),
         permissionDiagnosticsOverride: const _FakeDiagnosticsService(),
         seedDefaultModules: true,
@@ -69,7 +77,7 @@ void main() {
     );
   }
 
-  testWidgets('renders Material 3 shell with theme, locale, backup and diagnostics', (
+  testWidgets('renders Material 3 shell with collector settings, diagnostics sheet, and UI style switching', (
     tester,
   ) async {
     final setup = await createInMemoryBoot(tester);
@@ -94,8 +102,9 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Appearance & Language'), findsOneWidget);
-    expect(find.text('Dark'), findsOneWidget);
+    expect(find.text('Appearance & Preferences'), findsOneWidget);
+    expect(find.text('Interface style'), findsOneWidget);
+    expect(find.text('Collection & Images'), findsOneWidget);
 
     // Switch theme to Dark and verify MaterialApp updates.
     await tester.tap(find.text('Dark'));
@@ -103,25 +112,58 @@ void main() {
     final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(materialApp.themeMode, ThemeMode.dark);
 
-    // Switch app language to Italian and verify live UI translation.
+    // Switch UI style to Material 3 × Liquid Glass Fusion.
+    await tester.tap(find.text('Interface style'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Material 3 × Liquid Glass'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(
+      AdaptiveUiStyleScope.of(
+        tester.element(find.text('Appearance & Preferences')),
+      ),
+      ResolvedUiStyle.materialLiquidFusion,
+    );
+
+    // Switch UI style to Liquid Glass on Android -> renders CupertinoTabBar.
+    await tester.tap(find.text('Interface style'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Liquid Glass'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoTabBar), findsOneWidget);
+
+    // Switch back to Material 3 to verify Italian locale + Diagnostics modal.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CupertinoTabBar),
+        matching: find.text('Settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Interface style'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Material 3'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Italiano'));
     await tester.pumpAndSettle();
     expect(find.text('Impostazioni'), findsWidgets);
     expect(find.text('Store Plugin'), findsOneWidget);
 
-    // Verify Data & Backup and Diagnostics sections exist.
-    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Permesso fotocamera'),
+      find.text('Diagnostica'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(find.text('Info e Diagnostica'), findsOneWidget);
+    await tester.tap(find.text('Diagnostica'));
+    await tester.pumpAndSettle();
+    expect(find.text('Permesso fotocamera'), findsOneWidget);
     expect(find.text('Concesso'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('renders pure Cupertino shell on iOS with explicit dark brightness', (
+  testWidgets('renders pure Cupertino shell on iOS and can switch to Material 3', (
     tester,
   ) async {
     final setup = await createInMemoryBoot(tester);
@@ -149,7 +191,7 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Appearance & Language'), findsOneWidget);
+    expect(find.text('Appearance & Preferences'), findsOneWidget);
 
     // Switch to Dark theme on Cupertino and verify explicit brightness.
     await tester.tap(find.text('Dark'));
@@ -158,6 +200,68 @@ void main() {
         tester.widget<CupertinoApp>(find.byType(CupertinoApp));
     expect(cupertinoApp.theme?.brightness, Brightness.dark);
 
+    // Switch UI style explicitly to Material 3 on iOS.
+    await tester.tap(find.text('Interface style'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Material 3'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ItemDetailScreen derives Duplicate badge from quantity and collapses More details', (
+    tester,
+  ) async {
+    final setup = await createInMemoryBoot(tester);
+    addTearDown(() async {
+      await setup.boot.moduleRegistry.disposeAll();
+      await setup.coreDb.close();
+      if (await setup.tempDir.exists()) {
+        await setup.tempDir.delete(recursive: true);
+      }
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...setup.boot.overrides,
+          pluginStoreRepositoryProvider.overrideWithValue(
+            PluginStoreRepository(rawJsonOverride: storeCatalogJson),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ItemDetailScreen(
+            moduleId: 'euro_coins',
+            itemId: 'circ_it_200',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // No manual Duplicate segmented toggle; More details collapsed initially.
+    expect(find.text('Duplicate'), findsNothing);
+    expect(find.text('In collection'), findsOneWidget);
+    expect(find.text('More details'), findsOneWidget);
+    expect(find.text('Personal notes'), findsNothing);
+
+    // Increment quantity twice -> Duplicate (x2) badge appears automatically.
+    final plusButton = find.byIcon(Icons.add_circle_outline);
+    await tester.tap(plusButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Duplicate (x2)'), findsNothing);
+    expect(find.text('Condition grade'), findsOneWidget);
+
+    await tester.tap(plusButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Duplicate (x2)'), findsOneWidget);
+
+    // Expand More details to reveal optional fields.
+    await tester.tap(find.text('More details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Personal notes'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

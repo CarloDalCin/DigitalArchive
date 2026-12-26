@@ -11,10 +11,12 @@ import 'package:digital_archive/core/domain/module_settings.dart';
 import 'package:digital_archive/core/domain/module_stats.dart';
 import 'package:digital_archive/core/domain/ownership_state.dart';
 import 'package:digital_archive/core/localization/module_localization.dart';
+import 'package:digital_archive/core/preferences/app_preferences.dart';
 import 'package:digital_archive/core/registry/module_registry.dart';
 import 'package:digital_archive/core/storage/backup_file_service.dart';
 import 'package:digital_archive/core/storage/photo_storage_service.dart';
 import 'package:digital_archive/core/theme/theme_controller.dart';
+import 'package:digital_archive/core/theme/ui_style_controller.dart';
 import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,6 +136,93 @@ void main() {
       expect(
         AppThemePreference.fromStorageValue('unknown'),
         AppThemePreference.system,
+      );
+    });
+  });
+
+  group('Collector preferences & AppUiStylePreference', () {
+    test('parses DefaultCurrencyPreference, PreviewDownloadPolicy, DefaultConditionPreference', () {
+      expect(
+        DefaultCurrencyPreference.fromStorageValue('usd'),
+        DefaultCurrencyPreference.usd,
+      );
+      expect(
+        DefaultCurrencyPreference.fromStorageValue('invalid'),
+        DefaultCurrencyPreference.eur,
+      );
+      expect(DefaultCurrencyPreference.chf.displayLabel, 'CHF');
+      expect(DefaultCurrencyPreference.eur.displayLabel, 'EUR €');
+
+      expect(
+        PreviewDownloadPolicy.fromStorageValue('always'),
+        PreviewDownloadPolicy.always,
+      );
+      expect(
+        PreviewDownloadPolicy.fromStorageValue('disabled'),
+        PreviewDownloadPolicy.disabled,
+      );
+      expect(
+        PreviewDownloadPolicy.fromStorageValue(null),
+        PreviewDownloadPolicy.wifiOnly,
+      );
+
+      expect(
+        DefaultConditionPreference.fromStorageValue('unc'),
+        DefaultConditionPreference.unc,
+      );
+      expect(
+        DefaultConditionPreference.fromStorageValue('none').grade,
+        isNull,
+      );
+      expect(
+        DefaultConditionPreference.fromStorageValue('unknown'),
+        DefaultConditionPreference.circulated,
+      );
+    });
+
+    test('resolves AppUiStylePreference properly for Android and iOS', () {
+      expect(
+        AppUiStylePreference.fromStorageValue(null),
+        AppUiStylePreference.nativeDevice,
+      );
+      expect(
+        AppUiStylePreference.fromStorageValue('material_liquid_fusion'),
+        AppUiStylePreference.materialLiquidFusion,
+      );
+
+      expect(
+        AppUiStylePreference.nativeDevice.resolveForPlatform(
+          TargetPlatform.android,
+        ),
+        ResolvedUiStyle.material3,
+      );
+      expect(
+        AppUiStylePreference.nativeDevice.resolveForPlatform(
+          TargetPlatform.iOS,
+        ),
+        ResolvedUiStyle.liquidGlass,
+      );
+      expect(
+        AppUiStylePreference.liquidGlass.resolveForPlatform(
+          TargetPlatform.android,
+        ),
+        ResolvedUiStyle.liquidGlass,
+      );
+      expect(
+        AppUiStylePreference.material3.resolveForPlatform(TargetPlatform.iOS),
+        ResolvedUiStyle.material3,
+      );
+      expect(
+        AppUiStylePreference.materialLiquidFusion.resolveForPlatform(
+          TargetPlatform.android,
+        ),
+        ResolvedUiStyle.materialLiquidFusion,
+      );
+      expect(
+        AppUiStylePreference.materialLiquidFusion.resolveForPlatform(
+          TargetPlatform.iOS,
+        ),
+        ResolvedUiStyle.materialLiquidFusion,
       );
     });
   });

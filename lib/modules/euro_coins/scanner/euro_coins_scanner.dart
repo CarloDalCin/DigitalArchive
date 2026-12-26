@@ -79,6 +79,7 @@ class AssistedStubEuroCoinsScanner implements ObjectScanner {
         ascending: true,
         limit: limit,
       ),
+      includeAllVariants: true,
     );
   }
 

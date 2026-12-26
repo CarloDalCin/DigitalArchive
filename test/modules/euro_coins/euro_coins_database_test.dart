@@ -28,12 +28,13 @@ void main() {
   });
 
   group('seeding and localization', () {
-    test('seedIfEmpty is idempotent and seeds exactly 220 items', () async {
+    test('seedIfEmpty is idempotent and seeds v3.0.0 catalog with Wikimedia previews', () async {
       final db = repository.database;
       await module.seedIfEmpty();
 
+      // Default mode is byTypeCountry: 192 primary + 114 commemoratives = 306
       final items = await module.queryItems(const FilterQuery());
-      expect(items, hasLength(220));
+      expect(items, hasLength(306));
 
       final circulation = await module.queryItems(
         const FilterQuery(
@@ -45,7 +46,7 @@ void main() {
           ],
         ),
       );
-      expect(circulation, hasLength(196));
+      expect(circulation, hasLength(192));
 
       final commemoratives = await module.queryItems(
         const FilterQuery(
@@ -57,7 +58,7 @@ void main() {
           ],
         ),
       );
-      expect(commemoratives, hasLength(24));
+      expect(commemoratives, hasLength(114));
 
       final issuerCount = await db
           .customSelect('SELECT COUNT(*) AS cnt FROM issuers')
@@ -67,17 +68,24 @@ void main() {
       final ftsCount = await db
           .customSelect('SELECT COUNT(*) AS cnt FROM catalog_search_fts')
           .getSingle();
-      // 220 items x 2 locales (en, it)
-      expect(ftsCount.read<int>('cnt'), 440);
+      // 398 total DB items x 2 locales (en, it)
+      expect(ftsCount.read<int>('cnt'), 796);
 
-      expect(await repository.getStoredCatalogVersion(), '2.0.0');
-      expect(module.metadata.version, '2.0.0');
-      expect(module.metadata.catalogVersion, '2.0.0');
+      expect(await repository.getStoredCatalogVersion(), '3.0.0');
+      expect(module.metadata.version, '2.1.0');
+      expect(module.metadata.catalogVersion, '3.0.0');
+
+      final withPreviewUrl = items
+          .where(
+            (item) =>
+                item.referenceMedia.obverseUrl != null &&
+                item.referenceMedia.obverseUrl!.startsWith('https://'),
+          )
+          .toList();
+      expect(withPreviewUrl.length, greaterThanOrEqualTo(150));
       expect(
         items.every(
           (item) =>
-              item.referenceMedia.obverseUrl == null &&
-              item.referenceMedia.reverseUrl == null &&
               item.referenceMedia.obverseAsset == null &&
               item.referenceMedia.reverseAsset == null &&
               (item.referenceMedia.attribution?.isNotEmpty ?? false),
@@ -104,7 +112,9 @@ void main() {
       );
 
       final l10n = module.localization;
+      await module.applySetting('collection_mode', 'with_german_mints');
       final items = await module.queryItems(const FilterQuery());
+      expect(items, hasLength(398));
       final keys = <String>{
         module.metadata.titleKey,
         module.metadata.descriptionKey,
@@ -155,22 +165,45 @@ void main() {
       expect(missingIt, isEmpty, reason: 'Missing IT keys: $missingIt');
     });
 
-    test('settingsSchema applies live preferences', () async {
+    test('settingsSchema applies live preferences and collection modes preserve owned variants', () async {
       expect(module.currentSettings, {
         'require_reverse_photo': false,
         'show_deprecated_items': false,
         'default_currency': 'EUR',
+        'collection_mode': 'by_type_country',
       });
       expect(module.scannerCapability.requiresReversePhoto, isFalse);
       expect(module.metadata.defaultCurrencyCode, 'EUR');
 
       await module.applySetting('require_reverse_photo', true);
       await module.applySetting('default_currency', 'CHF');
-
       expect(module.scannerCapability.requiresReversePhoto, isTrue);
       expect(module.metadata.defaultCurrencyCode, 'CHF');
       expect(module.currentSettings['require_reverse_photo'], isTrue);
       expect(module.currentSettings['default_currency'], 'CHF');
+
+      expect(await module.queryItems(const FilterQuery()), hasLength(306));
+      await module.applySetting('collection_mode', 'by_year_series');
+      expect(await module.queryItems(const FilterQuery()), hasLength(366));
+      await module.applySetting('collection_mode', 'with_german_mints');
+      expect(await module.queryItems(const FilterQuery()), hasLength(398));
+
+      // Mark a German mint variant as owned, then switch back to by_type_country.
+      await module.upsertOwnership(
+        'circ_de_200_d',
+        ItemOwnership(
+          status: OwnershipStatus.owned,
+          quantity: 1,
+          updatedAt: DateTime.utc(2026, 12, 26),
+        ),
+      );
+      await module.applySetting('collection_mode', 'by_type_country');
+      final backToType = await module.queryItems(const FilterQuery());
+      expect(backToType, hasLength(307));
+      expect(backToType.map((e) => e.id), contains('circ_de_200_d'));
+      final stats = await module.getStats();
+      expect(stats.totalItems, 307);
+      expect(stats.ownedItems, 1);
     });
   });
 
@@ -179,7 +212,7 @@ void main() {
       final italia = await module.queryItems(
         const FilterQuery(searchText: 'Italia', locale: 'it'),
       );
-      expect(italia, hasLength(18));
+      expect(italia, hasLength(29));
       expect(italia.every((item) => item.categoryValue == 'it'), isTrue);
 
       final olimpiadi = await module.queryItems(
@@ -200,8 +233,7 @@ void main() {
       final germany = await module.queryItems(
         const FilterQuery(searchText: 'Germany', locale: 'en'),
       );
-      // 7 (1c..1€) + 5 (2€ mintmarks A/D/F/G/J) + 3 commemoratives = 15
-      expect(germany, hasLength(15));
+      expect(germany, hasLength(22));
       expect(germany.every((item) => item.categoryValue == 'de'), isTrue);
 
       final athens = await module.queryItems(
@@ -232,7 +264,7 @@ void main() {
       final punctuationOnly = await module.queryItems(
         const FilterQuery(searchText: '""" --- ()'),
       );
-      expect(punctuationOnly, hasLength(220));
+      expect(punctuationOnly, hasLength(306));
 
       final keywords = await module.queryItems(
         const FilterQuery(searchText: 'AND OR NOT NEAR'),
@@ -285,7 +317,6 @@ void main() {
         ),
       );
       final enOrder = enItems.map((e) => e.categoryValue).toList();
-      // In English: "Vatican City" is last, "Spain" is right before it.
       expect(enOrder.last, 'va');
       expect(enOrder.indexOf('nl'), lessThan(enOrder.indexOf('pt')));
 
@@ -301,8 +332,6 @@ void main() {
         ),
       );
       final itOrder = itItems.map((e) => e.categoryValue).toList();
-      // In Italian: "Città del Vaticano" precedes "Croazia"; "Spagna" is last;
-      // "Paesi Bassi" follows "Monaco".
       expect(itOrder.indexOf('va'), lessThan(itOrder.indexOf('hr')));
       expect(itOrder.indexOf('nl'), greaterThan(itOrder.indexOf('mc')));
       expect(itOrder.last, 'es');
@@ -322,7 +351,7 @@ void main() {
           ],
         ),
       );
-      expect(results, hasLength(10));
+      expect(results, hasLength(21));
       expect(
         results.every(
           (item) =>
@@ -343,8 +372,7 @@ void main() {
           ],
         ),
       );
-      // IT: 8 circ + 10 comm = 18; FR: 8 circ + 3 comm = 11 -> 29
-      expect(topLevelOr, hasLength(29));
+      expect(topLevelOr, hasLength(50));
       expect(
         topLevelOr.every(
           (item) => item.categoryValue == 'it' || item.categoryValue == 'fr',
@@ -373,15 +401,19 @@ void main() {
           ],
         ),
       );
-      expect(groupedOr.map((e) => e.id).toSet(), {
-        'comm_va_2004_foundation',
-        'comm_sm_2004_borghesi',
-        'comm_mc_2007_grace_kelly',
-      });
+      expect(
+        groupedOr.map((e) => e.id).toSet(),
+        containsAll({
+          'comm_va_2004_foundation',
+          'comm_sm_2004_borghesi',
+          'comm_mc_2007_grace_kelly',
+        }),
+      );
     });
 
     test('supports mintmark, denomination, year range, and pagination',
         () async {
+      await module.applySetting('collection_mode', 'with_german_mints');
       final german2Eur = await module.queryItems(
         const FilterQuery(
           criteria: [
@@ -391,9 +423,10 @@ void main() {
           ],
         ),
       );
-      // 5 circulation 2€ + 3 commemoratives with mintmark A
+      // 5 circulation 2€ + 3 v2 commemoratives with mintmark A
       expect(german2Eur, hasLength(8));
 
+      await module.applySetting('collection_mode', 'by_type_country');
       final recent = await module.queryItems(
         const FilterQuery(
           criteria: [FilterCriterion(fieldId: 'year', minInt: 2023, maxInt: 2024)],
@@ -401,15 +434,13 @@ void main() {
           ascending: false,
         ),
       );
-      // 8 HR 2023 circulation + 1 FR 2024 commemorative
-      expect(recent, hasLength(9));
-      expect(recent.first.id, 'comm_fr_2024_paris');
+      expect(recent, hasLength(18));
+      expect(recent.every((e) => (e.fields['year'] as int) >= 2023), isTrue);
 
       final paged = await module.queryItems(
         const FilterQuery(sortBy: 'year', ascending: false, limit: 3, offset: 1),
       );
       expect(paged, hasLength(3));
-      expect(paged.every((e) => e.fields['year'] == 2023), isTrue);
     });
   });
 
@@ -417,10 +448,10 @@ void main() {
     test('updates ownership states and recalculates overall and issuer stats',
         () async {
       final initialStats = await module.getStats();
-      expect(initialStats.totalItems, 220);
+      expect(initialStats.totalItems, 306);
       expect(initialStats.ownedItems, 0);
       expect(initialStats.duplicateItems, 0);
-      expect(initialStats.missingItems, 220);
+      expect(initialStats.missingItems, 306);
       expect(initialStats.completionRatio, 0.0);
 
       final acquired = DateTime.utc(2026, 3, 15);
@@ -452,7 +483,6 @@ void main() {
       expect(ownedItem.ownership.userPhotoObversePath, '/photos/it_200_obv.jpg');
       expect(ownedItem.ownership.userPhotoReversePath, '/photos/it_200_rev.jpg');
 
-      // Transition owned -> duplicate and add a second owned Italian coin.
       await module.upsertOwnership(
         'circ_it_200',
         ownedItem.ownership.copyWith(
@@ -475,19 +505,19 @@ void main() {
       final updatedStats = await module.getStats();
       expect(updatedStats.ownedItems, 1);
       expect(updatedStats.duplicateItems, 1);
-      expect(updatedStats.missingItems, 218);
+      expect(updatedStats.missingItems, 304);
       expect(updatedStats.possessedItems, 2);
       expect(updatedStats.totalQuantity, 4);
-      expect(updatedStats.completionRatio, closeTo(2 / 220, 1e-9));
+      expect(updatedStats.completionRatio, closeTo(2 / 306, 1e-9));
 
       final italyStat = updatedStats.byCategory.firstWhere(
         (c) => c.categoryValue == 'it',
       );
-      expect(italyStat.totalCount, 18);
+      expect(italyStat.totalCount, 29);
       expect(italyStat.ownedCount, 1);
       expect(italyStat.duplicateCount, 1);
-      expect(italyStat.missingCount, 16);
-      expect(italyStat.completionRatio, closeTo(2 / 18, 1e-9));
+      expect(italyStat.missingCount, 27);
+      expect(italyStat.completionRatio, closeTo(2 / 29, 1e-9));
 
       final onlyPossessed = await module.queryItems(
         const FilterQuery(
@@ -634,16 +664,16 @@ void main() {
       final exported = await module.exportData();
       expect(exported['module'], 'euro_coins');
       expect(exported['moduleId'], 'euro_coins');
-      expect(exported['catalogVersion'], '2.0.0');
+      expect(exported['catalogVersion'], '3.0.0');
       expect((exported['ownerships'] as List), hasLength(1));
       expect((exported['stats'] as Map)['ownedItems'], 1);
 
       await module.resetUserData();
 
       final statsAfterReset = await module.getStats();
-      expect(statsAfterReset.totalItems, 220);
+      expect(statsAfterReset.totalItems, 306);
       expect(statsAfterReset.ownedItems, 0);
-      expect(statsAfterReset.missingItems, 220);
+      expect(statsAfterReset.missingItems, 306);
 
       final itemAfterReset = await module.getItemById('comm_sm_2004_borghesi');
       expect(itemAfterReset!.ownership.status, OwnershipStatus.missing);

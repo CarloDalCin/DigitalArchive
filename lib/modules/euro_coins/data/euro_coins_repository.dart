@@ -173,7 +173,14 @@ class EuroCoinsRepository {
   }
 
   /// Executes FTS5 search, combined AND/OR filtering, sorting, and pagination.
-  Future<List<CollectionItem>> queryItems(FilterQuery query) async {
+  ///
+  /// When [includeAllVariants] is `true` (used by assisted coin scanning),
+  /// mintmark and secondary series variants are searchable regardless of the
+  /// active [collectionMode].
+  Future<List<CollectionItem>> queryItems(
+    FilterQuery query, {
+    bool includeAllVariants = false,
+  }) async {
     final db = _requireDb();
     final variables = <Variable<Object>>[];
     final locale = _normalizeLocale(query.locale);
@@ -209,9 +216,11 @@ class EuroCoinsRepository {
       whereParts.add(_visibleItemClause);
     }
 
-    final modeClause = _collectionModeClause();
-    if (modeClause != null) {
-      whereParts.add(modeClause);
+    if (!includeAllVariants) {
+      final modeClause = _collectionModeClause();
+      if (modeClause != null) {
+        whereParts.add(modeClause);
+      }
     }
 
     final ftsQuery = sanitizeFtsQuery(query.searchText);
