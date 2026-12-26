@@ -292,9 +292,8 @@ class _ModuleSettingsScreenState extends ConsumerState<ModuleSettingsScreen> {
         payload: data,
       );
       if (!mounted) return;
-      final itemCount = data['items'] is List
-          ? (data['items'] as List).length
-          : 0;
+      final exportedList = data['ownerships'] ?? data['items'];
+      final itemCount = exportedList is List ? exportedList.length : 0;
       await showAdaptiveModalSheet<void>(
         context: context,
         title: l10n.pluginExportTitle,
@@ -371,15 +370,25 @@ class _ModuleSettingsScreenState extends ConsumerState<ModuleSettingsScreen> {
     CollectionModule module,
     AppLocalizations l10n,
   ) async {
-    final confirmed = await showAdaptiveConfirmDialog(
+    final step1 = await showAdaptiveConfirmDialog(
       context: context,
       title: l10n.settingsResetTitle,
       message: l10n.settingsResetMessage,
+      confirmLabel: l10n.confirm,
+      cancelLabel: l10n.cancel,
+      isDestructive: true,
+    );
+    if (!step1 || !mounted) return;
+
+    final step2 = await showAdaptiveConfirmDialog(
+      context: context,
+      title: l10n.settingsResetConfirmStep2Title,
+      message: l10n.settingsResetConfirmStep2Message,
       confirmLabel: l10n.settingsResetAll,
       cancelLabel: l10n.cancel,
       isDestructive: true,
     );
-    if (!confirmed || !mounted) return;
+    if (!step2 || !mounted) return;
 
     setState(() => _busy = true);
     try {
