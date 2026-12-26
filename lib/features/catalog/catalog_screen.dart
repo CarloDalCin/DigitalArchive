@@ -10,6 +10,8 @@ import '../../core/domain/field_schema.dart';
 import '../../core/domain/filter_spec.dart';
 import '../../core/domain/ownership_state.dart';
 import '../../core/localization/module_localization.dart';
+import '../../core/preferences/app_preferences.dart';
+import '../../core/storage/preview_image_cache_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../item_detail/item_detail_screen.dart';
 import '../scanner/scanner_screen.dart';
@@ -45,6 +47,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final activeLocale = Localizations.localeOf(context);
     final module = ref.watch(moduleRegistryProvider).getModule(widget.moduleId);
     final localizer = ref.watch(federatedLocalizerProvider);
+    final previewCache = ref.watch(previewImageCacheServiceProvider);
+    final previewPolicy = ref.watch(previewDownloadPolicyProvider);
 
     if (module == null) {
       return AdaptivePageScaffold(
@@ -240,7 +244,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           crossAxisCount: 2,
                           mainAxisSpacing: 10,
                           crossAxisSpacing: 10,
-                          childAspectRatio: 0.92,
+                          childAspectRatio: 0.90,
                         ),
                     itemCount: items.length,
                     itemBuilder: (context, index) => _CatalogGridTile(
@@ -248,6 +252,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       item: items[index],
                       localizer: localizer,
                       activeLocale: activeLocale,
+                      previewCache: previewCache,
+                      previewPolicy: previewPolicy,
                       onQuickToggle: () =>
                           _toggleOwnership(context, module, items[index], l10n),
                     ),
@@ -262,6 +268,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     item: items[index],
                     localizer: localizer,
                     activeLocale: activeLocale,
+                    previewCache: previewCache,
+                    previewPolicy: previewPolicy,
                     onQuickToggle: () =>
                         _toggleOwnership(context, module, items[index], l10n),
                   ),
@@ -299,13 +307,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     CollectionItem item,
     AppLocalizations l10n,
   ) async {
+    final defaultGrade = ref.read(defaultConditionProvider).grade;
     final nowOwned = !item.ownership.isOwned;
-    final nextOwnership = item.ownership.copyWith(
-      status: nowOwned ? OwnershipStatus.owned : OwnershipStatus.missing,
-      quantity: nowOwned
-          ? (item.ownership.quantity < 1 ? 1 : item.ownership.quantity)
-          : 0,
-      updatedAt: DateTime.now().toUtc(),
+    final nextQty = nowOwned ? 1 : 0;
+    final nextOwnership = item.ownership.copyWithQuantity(
+      nextQty,
+      defaultGradeIfAcquiring: defaultGrade,
     );
     await module.upsertOwnership(item.id, nextOwnership);
     if (context.mounted) {
@@ -413,6 +420,8 @@ class _CatalogListRow extends StatelessWidget {
     required this.item,
     required this.localizer,
     required this.activeLocale,
+    required this.previewCache,
+    required this.previewPolicy,
     required this.onQuickToggle,
   });
 
@@ -420,6 +429,8 @@ class _CatalogListRow extends StatelessWidget {
   final CollectionItem item;
   final FederatedLocalizer localizer;
   final Locale activeLocale;
+  final PreviewImageCacheService previewCache;
+  final PreviewDownloadPolicy previewPolicy;
   final VoidCallback onQuickToggle;
 
   @override
@@ -440,7 +451,7 @@ class _CatalogListRow extends StatelessWidget {
     final secondary = adaptiveSecondaryTextColor(context);
 
     return AdaptiveCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       onTap: () => pushAdaptivePage(
         context,
@@ -448,15 +459,15 @@ class _CatalogListRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (badgeText != null) ...[
-            SizedBox(
-              width: 56,
-              child: Center(
-                child: AdaptiveBadge(label: badgeText),
-              ),
-            ),
-            const SizedBox(width: 10),
-          ],
+          ReferencePreviewImage(
+            moduleId: module.metadata.id,
+            media: item.referenceMedia,
+            cacheService: previewCache,
+            policy: previewPolicy,
+            size: 44,
+            placeholderLabel: badgeText,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,18 +481,29 @@ class _CatalogListRow extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (subtitle.isNotEmpty) ...[
+                if (subtitle.isNotEmpty || item.ownership.quantity >= 2) ...[
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      Flexible(
-                        child: Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, color: secondary),
+                      if (subtitle.isNotEmpty)
+                        Flexible(
+                          child: Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13, color: secondary),
+                          ),
                         ),
-                      ),
+                      if (item.ownership.quantity >= 2) ...[
+                        if (subtitle.isNotEmpty) const SizedBox(width: 6),
+                        AdaptiveBadge(
+                          label: 'x${item.ownership.quantity}',
+                          color: const Color(0xFF2563EB).withValues(
+                            alpha: 0.14,
+                          ),
+                          textColor: const Color(0xFF1D4ED8),
+                        ),
+                      ],
                       if (item.ownership.hasUserPhotos) ...[
                         const SizedBox(width: 6),
                         Icon(
@@ -500,7 +522,7 @@ class _CatalogListRow extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           _OwnershipToggleIcon(
-            status: item.ownership.status,
+            status: OwnershipStatus.fromQuantity(item.ownership.quantity),
             onPressed: onQuickToggle,
           ),
         ],
@@ -515,6 +537,8 @@ class _CatalogGridTile extends StatelessWidget {
     required this.item,
     required this.localizer,
     required this.activeLocale,
+    required this.previewCache,
+    required this.previewPolicy,
     required this.onQuickToggle,
   });
 
@@ -522,6 +546,8 @@ class _CatalogGridTile extends StatelessWidget {
   final CollectionItem item;
   final FederatedLocalizer localizer;
   final Locale activeLocale;
+  final PreviewImageCacheService previewCache;
+  final PreviewDownloadPolicy previewPolicy;
   final VoidCallback onQuickToggle;
 
   @override
@@ -553,14 +579,32 @@ class _CatalogGridTile extends StatelessWidget {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (badgeText != null)
-                Flexible(child: AdaptiveBadge(label: badgeText))
-              else
-                const SizedBox.shrink(),
-              _OwnershipToggleIcon(
-                status: item.ownership.status,
-                onPressed: onQuickToggle,
+              ReferencePreviewImage(
+                moduleId: module.metadata.id,
+                media: item.referenceMedia,
+                cacheService: previewCache,
+                policy: previewPolicy,
+                size: 56,
+                placeholderLabel: badgeText,
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _OwnershipToggleIcon(
+                    status: OwnershipStatus.fromQuantity(
+                      item.ownership.quantity,
+                    ),
+                    onPressed: onQuickToggle,
+                  ),
+                  if (item.ownership.quantity >= 2)
+                    AdaptiveBadge(
+                      label: 'x${item.ownership.quantity}',
+                      color: const Color(0xFF2563EB).withValues(alpha: 0.14),
+                      textColor: const Color(0xFF1D4ED8),
+                    ),
+                ],
               ),
             ],
           ),

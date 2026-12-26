@@ -9,9 +9,11 @@ import '../core/domain/filter_spec.dart';
 import '../core/domain/module_stats.dart';
 import '../core/localization/locale_controller.dart';
 import '../core/localization/module_localization.dart';
+import '../core/preferences/app_preferences.dart';
 import '../core/registry/module_registry.dart';
 import '../core/storage/backup_file_service.dart';
 import '../core/storage/photo_storage_service.dart';
+import '../core/storage/preview_image_cache_service.dart';
 import '../core/store/plugin_store_models.dart';
 import '../core/store/plugin_store_repository.dart';
 import '../core/theme/theme_controller.dart';
@@ -37,8 +39,24 @@ final initialThemePreferenceProvider = Provider<AppThemePreference>(
   (ref) => AppThemePreference.system,
 );
 
+final initialDefaultCurrencyProvider = Provider<DefaultCurrencyPreference>(
+  (ref) => DefaultCurrencyPreference.eur,
+);
+
+final initialPreviewDownloadPolicyProvider = Provider<PreviewDownloadPolicy>(
+  (ref) => PreviewDownloadPolicy.wifiOnly,
+);
+
+final initialDefaultConditionProvider = Provider<DefaultConditionPreference>(
+  (ref) => DefaultConditionPreference.circulated,
+);
+
 final photoStorageServiceProvider = Provider<PhotoStorageService>(
   (ref) => PhotoStorageService(),
+);
+
+final previewImageCacheServiceProvider = Provider<PreviewImageCacheService>(
+  (ref) => PreviewImageCacheService(),
 );
 
 final backupFileServiceProvider = Provider<BackupFileService>(
@@ -89,6 +107,59 @@ class ThemePreferenceNotifier extends Notifier<AppThemePreference> {
     await ref
         .read(coreDatabaseProvider)
         .setPreference(kThemePreferenceKey, preference.storageValue);
+  }
+}
+
+final defaultCurrencyProvider =
+    NotifierProvider<DefaultCurrencyNotifier, DefaultCurrencyPreference>(
+      DefaultCurrencyNotifier.new,
+    );
+
+class DefaultCurrencyNotifier extends Notifier<DefaultCurrencyPreference> {
+  @override
+  DefaultCurrencyPreference build() => ref.read(initialDefaultCurrencyProvider);
+
+  Future<void> setPreference(DefaultCurrencyPreference preference) async {
+    state = preference;
+    await ref
+        .read(coreDatabaseProvider)
+        .setPreference(kDefaultCurrencyPreferenceKey, preference.code);
+  }
+}
+
+final previewDownloadPolicyProvider =
+    NotifierProvider<PreviewDownloadPolicyNotifier, PreviewDownloadPolicy>(
+      PreviewDownloadPolicyNotifier.new,
+    );
+
+class PreviewDownloadPolicyNotifier extends Notifier<PreviewDownloadPolicy> {
+  @override
+  PreviewDownloadPolicy build() =>
+      ref.read(initialPreviewDownloadPolicyProvider);
+
+  Future<void> setPreference(PreviewDownloadPolicy preference) async {
+    state = preference;
+    await ref
+        .read(coreDatabaseProvider)
+        .setPreference(kPreviewDownloadPolicyKey, preference.storageValue);
+  }
+}
+
+final defaultConditionProvider =
+    NotifierProvider<DefaultConditionNotifier, DefaultConditionPreference>(
+      DefaultConditionNotifier.new,
+    );
+
+class DefaultConditionNotifier extends Notifier<DefaultConditionPreference> {
+  @override
+  DefaultConditionPreference build() =>
+      ref.read(initialDefaultConditionProvider);
+
+  Future<void> setPreference(DefaultConditionPreference preference) async {
+    state = preference;
+    await ref
+        .read(coreDatabaseProvider)
+        .setPreference(kDefaultConditionPreferenceKey, preference.storageValue);
   }
 }
 

@@ -72,13 +72,13 @@ class _ScanConfirmationContentState
   bool _saving = false;
   bool _attachPhotos = true;
 
-  OwnershipStatus _status = OwnershipStatus.owned;
   ConditionGrade? _grade;
   int _quantity = 1;
 
   @override
   void initState() {
     super.initState();
+    _grade = ref.read(defaultConditionProvider).grade;
     _selectedFields.addAll(widget.result.extractedFields);
 
     for (final field in widget.capability.assistedFields) {
@@ -309,30 +309,32 @@ class _ScanConfirmationContentState
                   ),
                 if (_selectedItem != null) ...[
                   const AdaptiveDivider(height: 24),
-                  AdaptiveSegmentedControl<OwnershipStatus>(
-                    segments: {
-                      OwnershipStatus.owned: l10n.ownershipOwned,
-                      OwnershipStatus.duplicate: l10n.ownershipDuplicate,
-                    },
-                    selected: _status == OwnershipStatus.missing
-                        ? OwnershipStatus.owned
-                        : _status,
-                    onChanged: (next) => setState(() {
-                      _status = next;
-                      if (next == OwnershipStatus.duplicate && _quantity < 2) {
-                        _quantity = 2;
-                      } else if (next == OwnershipStatus.owned && _quantity < 1) {
-                        _quantity = 1;
-                      }
-                    }),
-                  ),
-                  const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        l10n.detailQuantity,
-                        style: const TextStyle(fontSize: 14),
+                      Flexible(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              l10n.detailQuantity,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            if (_quantity >= 2)
+                              AdaptiveBadge(
+                                label: l10n.duplicateBadge(_quantity),
+                                color: const Color(0xFF2563EB).withValues(
+                                  alpha: 0.14,
+                                ),
+                                textColor: const Color(0xFF1D4ED8),
+                              ),
+                          ],
+                        ),
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -358,18 +360,13 @@ class _ScanConfirmationContentState
                           AdaptiveIconButton(
                             icon: Icons.add_circle_outline,
                             cupertinoIcon: CupertinoIcons.plus_circle,
-                            onPressed: () => setState(() {
-                              _quantity++;
-                              if (_quantity >= 2) {
-                                _status = OwnershipStatus.duplicate;
-                              }
-                            }),
+                            onPressed: () => setState(() => _quantity++),
                           ),
                         ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   SizedBox(
                     height: 38,
                     child: ListView(
@@ -377,7 +374,7 @@ class _ScanConfirmationContentState
                       children: [
                         for (final g in ConditionGrade.values) ...[
                           AdaptiveChip(
-                            label: g.storageKey.toUpperCase(),
+                            label: _shortGradeLabel(g, l10n),
                             selected: _grade == g,
                             onSelected: (selected) => setState(
                               () => _grade = selected ? g : null,
@@ -483,7 +480,7 @@ class _ScanConfirmationContentState
       final mergedNotes = notes.isNotEmpty ? notes : target.ownership.notes;
 
       final updated = target.ownership.copyWith(
-        status: _status,
+        status: OwnershipStatus.fromQuantity(_quantity),
         quantity: _quantity,
         conditionGrade: _grade ?? target.ownership.conditionGrade,
         notes: mergedNotes,
@@ -503,6 +500,20 @@ class _ScanConfirmationContentState
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  String _shortGradeLabel(ConditionGrade grade, AppLocalizations l10n) {
+    return switch (grade) {
+      ConditionGrade.circulated => l10n.gradeCirculated,
+      ConditionGrade.proof => 'FS / Proof',
+      ConditionGrade.unc => 'FDC / UNC',
+      ConditionGrade.au => 'SPL+ / AU',
+      ConditionGrade.xf => 'SPL / XF',
+      ConditionGrade.vf => 'BB / VF',
+      ConditionGrade.f => 'MB / F',
+      ConditionGrade.vg => 'B / VG',
+      ConditionGrade.g => 'D / G',
+    };
   }
 }
 

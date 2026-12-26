@@ -38,8 +38,8 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
   CollectionItem? _item;
   bool _loading = true;
   bool _saving = false;
+  bool _detailsExpanded = false;
 
-  OwnershipStatus _status = OwnershipStatus.missing;
   ConditionGrade? _grade;
   int _quantity = 0;
   DateTime? _acquiredAt;
@@ -64,7 +64,6 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     final item = await module?.getItemById(widget.itemId);
     if (!mounted) return;
     if (item != null) {
-      _status = item.ownership.status;
       _grade = item.ownership.conditionGrade;
       _quantity = item.ownership.quantity;
       _acquiredAt = item.ownership.acquiredAt;
@@ -75,11 +74,25 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
             (item.ownership.purchasePriceMinor! / 100.0).toStringAsFixed(2);
       }
       _notesController.text = item.ownership.notes ?? '';
+      _detailsExpanded =
+          item.ownership.hasUserPhotos ||
+          item.ownership.purchasePriceMinor != null ||
+          item.ownership.acquiredAt != null ||
+          (item.ownership.notes != null &&
+              item.ownership.notes!.trim().isNotEmpty);
     }
     setState(() {
       _item = item;
       _loading = false;
     });
+  }
+
+  void _applyQuantity(int nextQuantity) {
+    final clamped = nextQuantity < 0 ? 0 : nextQuantity;
+    if (_quantity <= 0 && clamped > 0 && _grade == null) {
+      _grade = ref.read(defaultConditionProvider).grade;
+    }
+    _quantity = clamped;
   }
 
   @override
@@ -88,6 +101,9 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     final activeLocale = Localizations.localeOf(context);
     final module = ref.watch(moduleRegistryProvider).getModule(widget.moduleId);
     final localizer = ref.watch(federatedLocalizerProvider);
+    final previewCache = ref.watch(previewImageCacheServiceProvider);
+    final previewPolicy = ref.watch(previewDownloadPolicyProvider);
+    final defaultCurrency = ref.watch(defaultCurrencyProvider);
 
     if (_loading) {
       return AdaptivePageScaffold(
@@ -118,16 +134,22 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
         : null;
     final secondary = adaptiveSecondaryTextColor(context);
     final currencyCode =
-        item.ownership.purchaseCurrency ?? module.metadata.defaultCurrencyCode;
-    final priceLabel = currencyCode != null && currencyCode.isNotEmpty
-        ? l10n.detailPurchasePriceWithCurrency(currencyCode)
-        : l10n.detailPurchasePrice;
+        item.ownership.purchaseCurrency ?? defaultCurrency.code;
+    final priceLabel = l10n.detailPurchasePriceWithCurrency(currencyCode);
+    final primaryBadgeLabel = _resolvePrimaryBadge(
+      module,
+      item,
+      localizer,
+      activeLocale,
+    );
+    final badges = _collectBadgeLabels(module, item, localizer, activeLocale);
 
     return AdaptivePageScaffold(
       title: l10n.detailTitle,
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 12),
         children: [
+          // --- Level 1: Essential Header + Official Preview ---
           AdaptiveCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,26 +160,58 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                     color: const Color(0xFFD97706).withValues(alpha: 0.16),
                     textColor: const Color(0xFFB45309),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                 ],
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (item.subtitleKey != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    localizer.translate(
-                      module.localization,
-                      activeLocale,
-                      item.subtitleKey!,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ReferencePreviewImage(
+                      moduleId: module.metadata.id,
+                      media: item.referenceMedia,
+                      cacheService: previewCache,
+                      policy: previewPolicy,
+                      size: 76,
+                      placeholderLabel: primaryBadgeLabel,
                     ),
-                    style: TextStyle(fontSize: 14, color: secondary),
-                  ),
-                ],
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (item.subtitleKey != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              localizer.translate(
+                                module.localization,
+                                activeLocale,
+                                item.subtitleKey!,
+                              ),
+                              style: TextStyle(fontSize: 14, color: secondary),
+                            ),
+                          ],
+                          if (badges.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final badge in badges)
+                                  AdaptiveBadge(label: badge),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
                 if (description != null && description.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
@@ -165,16 +219,19 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                     style: const TextStyle(fontSize: 14, height: 1.4),
                   ),
                 ],
+                if (item.referenceMedia.attribution != null &&
+                    item.referenceMedia.attribution!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    item.referenceMedia.attribution!,
+                    style: TextStyle(fontSize: 11, color: secondary),
+                  ),
+                ],
               ],
             ),
           ),
 
-          // --- Reference Media (strictly separate from user photos) ---
-          _buildReferenceMediaCard(context, item.referenceMedia, l10n),
-
-          // --- Local User Photos ---
-          _buildUserPhotosCard(context, module, item, l10n),
-
+          // --- Level 1: Unified Ownership (derived from quantity) ---
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: Text(
@@ -190,28 +247,41 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AdaptiveSegmentedControl<OwnershipStatus>(
-                  segments: {
-                    OwnershipStatus.missing: l10n.ownershipMissing,
-                    OwnershipStatus.owned: l10n.ownershipOwned,
-                    OwnershipStatus.duplicate: l10n.ownershipDuplicate,
-                  },
-                  selected: _status,
-                  onChanged: (next) {
-                    setState(() {
-                      _status = next;
-                      switch (next) {
-                        case OwnershipStatus.missing:
-                          _quantity = 0;
-                        case OwnershipStatus.owned:
-                          if (_quantity < 1) _quantity = 1;
-                        case OwnershipStatus.duplicate:
-                          if (_quantity < 2) _quantity = 2;
-                      }
-                    });
-                  },
+                Row(
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            l10n.detailOwnedToggle,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (_quantity >= 2)
+                            AdaptiveBadge(
+                              label: l10n.duplicateBadge(_quantity),
+                              color: const Color(0xFF2563EB).withValues(
+                                alpha: 0.14,
+                              ),
+                              textColor: const Color(0xFF1D4ED8),
+                            ),
+                        ],
+                      ),
+                    ),
+                    AdaptiveSwitch(
+                      value: _quantity > 0,
+                      onChanged: (owned) => setState(() {
+                        _applyQuantity(owned ? (_quantity < 1 ? 1 : _quantity) : 0);
+                      }),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
+                const AdaptiveDivider(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -229,18 +299,11 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                           icon: Icons.remove_circle_outline,
                           cupertinoIcon: CupertinoIcons.minus_circle,
                           onPressed: _quantity > 0
-                              ? () => setState(() {
-                                    _quantity--;
-                                    if (_quantity == 0) {
-                                      _status = OwnershipStatus.missing;
-                                    } else if (_quantity == 1) {
-                                      _status = OwnershipStatus.owned;
-                                    }
-                                  })
+                              ? () => setState(() => _applyQuantity(_quantity - 1))
                               : null,
                         ),
                         SizedBox(
-                          width: 34,
+                          width: 36,
                           child: Text(
                             '$_quantity',
                             textAlign: TextAlign.center,
@@ -253,228 +316,298 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                         AdaptiveIconButton(
                           icon: Icons.add_circle_outline,
                           cupertinoIcon: CupertinoIcons.plus_circle,
-                          onPressed: () => setState(() {
-                            _quantity++;
-                            if (_quantity == 1) {
-                              _status = OwnershipStatus.owned;
-                            } else if (_quantity >= 2) {
-                              _status = OwnershipStatus.duplicate;
-                            }
-                          }),
+                          onPressed: () =>
+                              setState(() => _applyQuantity(_quantity + 1)),
                         ),
                       ],
                     ),
                   ],
                 ),
-                const AdaptiveDivider(height: 20),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _pickGrade(context, l10n),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.detailCondition,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
+                if (_quantity >= 1) ...[
+                  const AdaptiveDivider(height: 20),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _pickGrade(context, l10n),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          l10n.detailCondition,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          _gradeLabel(_grade, l10n),
-                          style: TextStyle(fontSize: 14, color: secondary),
-                          overflow: TextOverflow.ellipsis,
+                        Flexible(
+                          child: Text(
+                            _gradeLabel(_grade, l10n),
+                            style: TextStyle(fontSize: 14, color: secondary),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const AdaptiveDivider(height: 20),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _pickDate(context, l10n),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.detailAcquiredDate,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        _acquiredAt == null
-                            ? l10n.detailAcquiredDateNone
-                            : DateFormat.yMMMd(activeLocale.toString())
-                                .format(_acquiredAt!),
-                        style: TextStyle(fontSize: 14, color: secondary),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                AdaptiveTextField(
-                  controller: _priceController,
-                  label: priceLabel,
-                  placeholder: l10n.detailPurchasePriceHint,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                AdaptiveTextField(
-                  controller: _notesController,
-                  label: l10n.detailNotes,
-                  placeholder: l10n.detailNotesHint,
-                  minLines: 2,
-                  maxLines: 4,
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: _saving
-                      ? const Center(child: AdaptiveProgressIndicator())
-                      : AdaptiveButton(
-                          label: l10n.detailSave,
-                          icon: Icons.save_outlined,
-                          cupertinoIcon: CupertinoIcons.check_mark,
-                          onPressed: () => _save(context, module, item, l10n),
-                        ),
-                ),
-              ],
-            ),
-          ),
-
-          // --- Grouped Dynamic Attributes ---
-          ..._buildGroupedAttributeSections(module, item, l10n, activeLocale),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReferenceMediaCard(
-    BuildContext context,
-    ItemReferenceMedia media,
-    AppLocalizations l10n,
-  ) {
-    final secondary = adaptiveSecondaryTextColor(context);
-    return AdaptiveCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.detailReferenceMediaSection,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          if (!media.hasAny)
-            Row(
-              children: [
-                Icon(
-                  isCupertino(context)
-                      ? CupertinoIcons.photo
-                      : Icons.image_outlined,
-                  color: secondary,
-                  size: 28,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l10n.detailReferenceMediaEmpty,
-                    style: TextStyle(fontSize: 12, color: secondary),
-                  ),
-                ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                if (media.obverseAsset != null)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.asset(
-                      media.obverseAsset!,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                if (media.reverseAsset != null) ...[
-                  const SizedBox(width: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.asset(
-                      media.reverseAsset!,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
+                      ],
                     ),
                   ),
                 ],
               ],
             ),
-          if (media.attribution != null && media.attribution!.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              media.attribution!,
-              style: TextStyle(fontSize: 11, color: secondary),
+          ),
+
+          // --- Level 2: Collapsible "More details" ---
+          AdaptiveCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () =>
+                      setState(() => _detailsExpanded = !_detailsExpanded),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        l10n.detailMoreDetails,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Icon(
+                        isCupertino(context)
+                            ? (_detailsExpanded
+                                  ? CupertinoIcons.chevron_up
+                                  : CupertinoIcons.chevron_down)
+                            : (_detailsExpanded
+                                  ? Icons.expand_less
+                                  : Icons.expand_more),
+                        color: secondary,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+                if (_detailsExpanded) ...[
+                  const AdaptiveDivider(height: 20),
+                  Text(
+                    l10n.detailUserPhotosSection,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _UserPhotoSlot(
+                          label: l10n.detailObversePhoto,
+                          path: _userObversePath,
+                          addLabel: l10n.detailAddPhoto,
+                          removeLabel: l10n.detailRemovePhoto,
+                          onAdd: () =>
+                              _pickAndAttachPhoto('obverse', module, item, l10n),
+                          onRemove: _userObversePath == null
+                              ? null
+                              : () =>
+                                    _removePhoto('obverse', module, item, l10n),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _UserPhotoSlot(
+                          label: l10n.detailReversePhoto,
+                          path: _userReversePath,
+                          addLabel: l10n.detailAddPhoto,
+                          removeLabel: l10n.detailRemovePhoto,
+                          onAdd: () =>
+                              _pickAndAttachPhoto('reverse', module, item, l10n),
+                          onRemove: _userReversePath == null
+                              ? null
+                              : () =>
+                                    _removePhoto('reverse', module, item, l10n),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const AdaptiveDivider(height: 20),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _pickDate(context, l10n),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          l10n.detailAcquiredDate,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          _acquiredAt == null
+                              ? l10n.detailAcquiredDateNone
+                              : DateFormat.yMMMd(
+                                  activeLocale.toString(),
+                                ).format(_acquiredAt!),
+                          style: TextStyle(fontSize: 14, color: secondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AdaptiveTextField(
+                    controller: _priceController,
+                    label: priceLabel,
+                    placeholder: l10n.detailPurchasePriceHint,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AdaptiveTextField(
+                    controller: _notesController,
+                    label: l10n.detailNotes,
+                    placeholder: l10n.detailNotesHint,
+                    minLines: 2,
+                    maxLines: 4,
+                  ),
+                  const SizedBox(height: 12),
+                  ..._buildAttributeRowsInCard(
+                    module,
+                    item,
+                    l10n,
+                    activeLocale,
+                    secondary,
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            child: SizedBox(
+              width: double.infinity,
+              child: _saving
+                  ? const Center(child: AdaptiveProgressIndicator())
+                  : AdaptiveButton(
+                      label: l10n.detailSave,
+                      icon: Icons.save_outlined,
+                      cupertinoIcon: CupertinoIcons.check_mark,
+                      onPressed: () => _save(context, module, item, l10n),
+                    ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildUserPhotosCard(
-    BuildContext context,
+  String? _resolvePrimaryBadge(
+    CollectionModule module,
+    CollectionItem item,
+    dynamic localizer,
+    Locale activeLocale,
+  ) {
+    for (final field in module.fieldSchema) {
+      if (!field.isBadge) continue;
+      final raw = item.fields[field.id];
+      if (raw == null) continue;
+      final str = raw.toString();
+      if (field.isLocalizable || item.localizableFieldKeys.contains(field.id)) {
+        return localizer.translate(module.localization, activeLocale, str)
+            as String;
+      }
+      return str;
+    }
+    return null;
+  }
+
+  List<String> _collectBadgeLabels(
+    CollectionModule module,
+    CollectionItem item,
+    dynamic localizer,
+    Locale activeLocale,
+  ) {
+    final labels = <String>[];
+    for (final field in module.fieldSchema) {
+      if (!field.isBadge) continue;
+      final raw = item.fields[field.id];
+      if (raw == null || raw.toString().isEmpty) continue;
+      final str = raw.toString();
+      final text =
+          (field.isLocalizable || item.localizableFieldKeys.contains(field.id))
+          ? localizer.translate(module.localization, activeLocale, str)
+                as String
+          : str;
+      if (text.isNotEmpty) labels.add(text);
+    }
+    return labels;
+  }
+
+  List<Widget> _buildAttributeRowsInCard(
     CollectionModule module,
     CollectionItem item,
     AppLocalizations l10n,
+    Locale activeLocale,
+    Color secondary,
   ) {
-    return AdaptiveCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.detailUserPhotosSection,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 10),
-          Row(
+    final localizer = ref.watch(federatedLocalizerProvider);
+    final rows = <Widget>[];
+    for (final FieldDefinition field in module.fieldSchema) {
+      if (!field.showInDetail) continue;
+      final raw = item.fields[field.id];
+      if (raw == null || raw.toString().isEmpty) continue;
+      final valueText =
+          (field.isLocalizable || item.localizableFieldKeys.contains(field.id))
+          ? localizer.translate(
+              module.localization,
+              activeLocale,
+              raw.toString(),
+            )
+          : raw.toString();
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _UserPhotoSlot(
-                  label: l10n.detailObversePhoto,
-                  path: _userObversePath,
-                  addLabel: l10n.detailAddPhoto,
-                  removeLabel: l10n.detailRemovePhoto,
-                  onAdd: () => _pickAndAttachPhoto('obverse', module, item, l10n),
-                  onRemove: _userObversePath == null
-                      ? null
-                      : () => _removePhoto('obverse', module, item, l10n),
+                child: Text(
+                  localizer.translate(
+                    module.localization,
+                    activeLocale,
+                    field.labelKey,
+                  ),
+                  style: TextStyle(fontSize: 13, color: secondary),
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: _UserPhotoSlot(
-                  label: l10n.detailReversePhoto,
-                  path: _userReversePath,
-                  addLabel: l10n.detailAddPhoto,
-                  removeLabel: l10n.detailRemovePhoto,
-                  onAdd: () => _pickAndAttachPhoto('reverse', module, item, l10n),
-                  onRemove: _userReversePath == null
-                      ? null
-                      : () => _removePhoto('reverse', module, item, l10n),
+              Flexible(
+                child: Text(
+                  valueText,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
           ),
-        ],
+        ),
+      );
+    }
+    if (rows.isEmpty) return const [];
+    return [
+      const AdaptiveDivider(height: 16),
+      Text(
+        l10n.detailAttributes,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
-    );
+      const SizedBox(height: 6),
+      ...rows,
+    ];
   }
 
   Future<void> _pickAndAttachPhoto(
@@ -486,12 +619,14 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     try {
       final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
       if (picked == null) return;
-      final savedPath = await ref.read(photoStorageServiceProvider).saveUserPhoto(
-        moduleId: module.metadata.id,
-        itemId: item.id,
-        side: side,
-        sourcePath: picked.path,
-      );
+      final savedPath = await ref
+          .read(photoStorageServiceProvider)
+          .saveUserPhoto(
+            moduleId: module.metadata.id,
+            itemId: item.id,
+            side: side,
+            sourcePath: picked.path,
+          );
       if (!mounted) return;
       setState(() {
         if (side == 'obverse') {
@@ -531,66 +666,6 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     if (mounted) {
       showAdaptiveFeedbackBanner(context, l10n.detailPhotoRemoved);
     }
-  }
-
-  List<Widget> _buildGroupedAttributeSections(
-    CollectionModule module,
-    CollectionItem item,
-    AppLocalizations l10n,
-    Locale activeLocale,
-  ) {
-    final localizer = ref.watch(federatedLocalizerProvider);
-    final grouped = <String, List<Widget>>{};
-
-    for (final FieldDefinition field in module.fieldSchema) {
-      if (!field.showInDetail) continue;
-      final raw = item.fields[field.id];
-      if (raw == null || raw.toString().isEmpty) continue;
-      final valueText =
-          (field.isLocalizable || item.localizableFieldKeys.contains(field.id))
-              ? localizer.translate(
-                  module.localization,
-                  activeLocale,
-                  raw.toString(),
-                )
-              : raw.toString();
-
-      final header = field.groupKey != null
-          ? localizer.translate(
-              module.localization,
-              activeLocale,
-              field.groupKey!,
-            )
-          : l10n.detailAttributes;
-
-      grouped.putIfAbsent(header, () => <Widget>[]).add(
-        AdaptiveListTile(
-          title: Text(
-            localizer.translate(
-              module.localization,
-              activeLocale,
-              field.labelKey,
-            ),
-          ),
-          additionalInfo: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 190),
-            child: Text(
-              valueText,
-              textAlign: TextAlign.end,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return [
-      for (final entry in grouped.entries)
-        AdaptiveListSection(
-          header: entry.key,
-          children: entry.value,
-        ),
-    ];
   }
 
   Future<void> _pickGrade(BuildContext context, AppLocalizations l10n) async {
@@ -639,14 +714,15 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     final parsedPrice = double.tryParse(rawPrice);
     final priceMinor = parsedPrice != null ? (parsedPrice * 100).round() : null;
     final notes = _notesController.text.trim();
+    final defaultCurrency = ref.read(defaultCurrencyProvider);
 
     final updated = ItemOwnership(
-      status: _status,
+      status: OwnershipStatus.fromQuantity(_quantity),
       quantity: _quantity,
       conditionGrade: _grade,
       purchasePriceMinor: priceMinor,
       purchaseCurrency:
-          item.ownership.purchaseCurrency ?? module.metadata.defaultCurrencyCode,
+          item.ownership.purchaseCurrency ?? defaultCurrency.code,
       acquiredAt: _acquiredAt,
       notes: notes.isEmpty ? null : notes,
       userPhotoObversePath: _userObversePath,
@@ -687,6 +763,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
       ConditionGrade.f => l10n.gradeF,
       ConditionGrade.vg => l10n.gradeVg,
       ConditionGrade.g => l10n.gradeG,
+      ConditionGrade.circulated => l10n.gradeCirculated,
       null => l10n.gradeUnspecified,
     };
   }
