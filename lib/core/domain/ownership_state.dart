@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 /// Tracks the collector's possession state for a single catalog item.
+///
+/// In v2.1+, UI workflows derive this strictly from `quantity` via
+/// [OwnershipStatus.fromQuantity] so state and quantity can never diverge.
 enum OwnershipStatus {
   missing('missing'),
   owned('owned'),
@@ -16,6 +19,13 @@ enum OwnershipStatus {
       orElse: () => OwnershipStatus.missing,
     );
   }
+
+  /// Derives the canonical [OwnershipStatus] directly from item [quantity].
+  static OwnershipStatus fromQuantity(int quantity) {
+    if (quantity <= 0) return OwnershipStatus.missing;
+    if (quantity == 1) return OwnershipStatus.owned;
+    return OwnershipStatus.duplicate;
+  }
 }
 
 /// Standardized conservation grading scale (widely used in numismatics).
@@ -27,7 +37,8 @@ enum ConditionGrade {
   vf('vf'),
   f('f'),
   vg('vg'),
-  g('g');
+  g('g'),
+  circulated('circulated');
 
   const ConditionGrade(this.storageKey);
 
@@ -71,9 +82,15 @@ class ItemOwnership {
   }
 
   factory ItemOwnership.fromJson(Map<String, dynamic> json) {
+    final quantity = (json['quantity'] as num?)?.toInt() ?? 0;
+    final rawStatus = json['status'] as String?;
+    final parsedStatus = rawStatus != null
+        ? OwnershipStatus.fromStorageKey(rawStatus)
+        : OwnershipStatus.fromQuantity(quantity);
+
     return ItemOwnership(
-      status: OwnershipStatus.fromStorageKey(json['status'] as String?),
-      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+      status: parsedStatus,
+      quantity: quantity,
       conditionGrade: ConditionGrade.fromStorageKey(
         json['conditionGrade'] as String?,
       ),
@@ -112,7 +129,11 @@ class ItemOwnership {
   final DateTime updatedAt;
 
   bool get isOwned =>
-      status == OwnershipStatus.owned || status == OwnershipStatus.duplicate;
+      quantity > 0 ||
+      status == OwnershipStatus.owned ||
+      status == OwnershipStatus.duplicate;
+
+  bool get isDuplicate => quantity >= 2;
 
   bool get hasUserPhotos =>
       (userPhotoObversePath != null && userPhotoObversePath!.isNotEmpty) ||
@@ -126,6 +147,31 @@ class ItemOwnership {
       acquiredAt != null ||
       (notes != null && notes!.trim().isNotEmpty) ||
       hasUserPhotos;
+
+  /// Updates [quantity] (clamping negatives to `0`), derives [status] via
+  /// [OwnershipStatus.fromQuantity], and optionally seeds
+  /// [defaultGradeIfAcquiring] when transitioning from `0` to `>= 1` without an
+  /// existing grade.
+  ItemOwnership copyWithQuantity(
+    int nextQuantity, {
+    ConditionGrade? defaultGradeIfAcquiring,
+    DateTime? updatedAt,
+  }) {
+    final q = nextQuantity < 0 ? 0 : nextQuantity;
+    final nextStatus = OwnershipStatus.fromQuantity(q);
+    final shouldSeedGrade =
+        quantity <= 0 &&
+        q > 0 &&
+        conditionGrade == null &&
+        defaultGradeIfAcquiring != null;
+
+    return copyWith(
+      status: nextStatus,
+      quantity: q,
+      conditionGrade: shouldSeedGrade ? defaultGradeIfAcquiring : null,
+      updatedAt: updatedAt ?? DateTime.now().toUtc(),
+    );
+  }
 
   ItemOwnership copyWith({
     OwnershipStatus? status,
