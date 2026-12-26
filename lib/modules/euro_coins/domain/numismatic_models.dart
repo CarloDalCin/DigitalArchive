@@ -144,6 +144,24 @@ enum EuroIssueType {
   }
 }
 
+/// Controls which circulation variants count toward Euro catalog views & stats.
+enum EuroCollectionMode {
+  byTypeCountry('by_type_country'),
+  byYearSeries('by_year_series'),
+  withGermanMints('with_german_mints');
+
+  const EuroCollectionMode(this.storageKey);
+
+  final String storageKey;
+
+  static EuroCollectionMode fromStorageKey(String? raw) {
+    for (final mode in EuroCollectionMode.values) {
+      if (mode.storageKey == raw) return mode;
+    }
+    return EuroCollectionMode.byTypeCountry;
+  }
+}
+
 /// Sealed extension payload stored in `catalog_items.extra_attributes_json`.
 ///
 /// Enables future ancient coin, world coin, and banknote modules to enrich

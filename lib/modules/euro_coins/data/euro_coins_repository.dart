@@ -9,6 +9,7 @@ import '../../../core/domain/collection_module.dart';
 import '../../../core/domain/filter_spec.dart';
 import '../../../core/domain/module_stats.dart';
 import '../../../core/domain/ownership_state.dart';
+import '../domain/numismatic_models.dart';
 import '../l10n/euro_coins_l10n.dart';
 import 'euro_coins_catalog_loader.dart';
 import 'euro_coins_database.dart';
@@ -24,6 +25,7 @@ class EuroCoinsRepository {
     this._catalogAssetPath = EuroCoinsCatalogLoader.defaultAssetPath,
     this._localization,
     this._includeDeprecated = false,
+    this._collectionMode = EuroCollectionMode.byTypeCountry,
   });
 
   final String moduleId;
@@ -35,6 +37,7 @@ class EuroCoinsRepository {
   EuroCoinsDatabase? _db;
   String? _activeCatalogVersion;
   bool _includeDeprecated;
+  EuroCollectionMode _collectionMode;
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   static final RegExp _nonWordPattern = RegExp(
@@ -45,6 +48,9 @@ class EuroCoinsRepository {
   /// Whether deprecated catalog entries without user data appear in queries/stats.
   bool get includeDeprecated => _includeDeprecated;
 
+  /// Active collection mode controlling variant visibility in queries/stats.
+  EuroCollectionMode get collectionMode => _collectionMode;
+
   /// Version of the most recently synced or stored catalog, if initialized.
   String? get activeCatalogVersion => _activeCatalogVersion;
 
@@ -53,6 +59,13 @@ class EuroCoinsRepository {
   void setIncludeDeprecated(bool value) {
     if (_includeDeprecated == value) return;
     _includeDeprecated = value;
+    _notifyChanged();
+  }
+
+  /// Updates the active [EuroCollectionMode] and notifies reactive streams.
+  void setCollectionMode(EuroCollectionMode value) {
+    if (_collectionMode == value) return;
+    _collectionMode = value;
     _notifyChanged();
   }
 
@@ -196,6 +209,11 @@ class EuroCoinsRepository {
       whereParts.add(_visibleItemClause);
     }
 
+    final modeClause = _collectionModeClause();
+    if (modeClause != null) {
+      whereParts.add(modeClause);
+    }
+
     final ftsQuery = sanitizeFtsQuery(query.searchText);
     if (ftsQuery.isNotEmpty) {
       if (locale != null) {
@@ -336,7 +354,13 @@ class EuroCoinsRepository {
   /// Computes total and per-issuer completion statistics from SQLite.
   Future<ModuleStats> getStats() async {
     final db = _requireDb();
-    final whereClause = _includeDeprecated ? '' : 'WHERE $_visibleItemClause ';
+    final statWhereParts = <String>[
+      if (!_includeDeprecated) _visibleItemClause,
+      ?_collectionModeClause(),
+    ];
+    final whereClause = statWhereParts.isEmpty
+        ? ''
+        : 'WHERE ${statWhereParts.join(' AND ')} ';
     final rows = await db
         .customSelect(
           'SELECT '
@@ -925,10 +949,26 @@ class EuroCoinsRepository {
     return value.startsWith(prefix) ? value.substring(prefix.length) : value;
   }
 
-  static const String _visibleItemClause =
+  String? _collectionModeClause() {
+    return switch (_collectionMode) {
+      EuroCollectionMode.byTypeCountry =>
+        '('
+            "(COALESCE(json_extract(ci.extra_attributes_json, '\$.isMintVariant'), 0) = 0 "
+            "AND COALESCE(json_extract(ci.extra_attributes_json, '\$.isSecondarySeries'), 0) = 0) "
+            'OR $_hasUserDataClause'
+            ')',
+      EuroCollectionMode.byYearSeries =>
+        '('
+            "COALESCE(json_extract(ci.extra_attributes_json, '\$.isMintVariant'), 0) = 0 "
+            'OR $_hasUserDataClause'
+            ')',
+      EuroCollectionMode.withGermanMints => null,
+    };
+  }
+
+  static const String _hasUserDataClause =
       '('
-      '  ci.is_deprecated = 0 '
-      "  OR COALESCE(uo.status, 'missing') != 'missing' "
+      "  COALESCE(uo.status, 'missing') != 'missing' "
       '  OR COALESCE(uo.quantity, 0) > 0 '
       '  OR uo.condition_grade IS NOT NULL '
       '  OR uo.purchase_price_minor IS NOT NULL '
@@ -937,6 +977,9 @@ class EuroCoinsRepository {
       "  OR (uo.user_photo_obverse_path IS NOT NULL AND uo.user_photo_obverse_path != '') "
       "  OR (uo.user_photo_reverse_path IS NOT NULL AND uo.user_photo_reverse_path != '')"
       ')';
+
+  static const String _visibleItemClause =
+      '(ci.is_deprecated = 0 OR $_hasUserDataClause)';
 
   static const String _baseSelectColumns =
       'SELECT '

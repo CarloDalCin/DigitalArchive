@@ -40,12 +40,13 @@ class EuroCoinsModule implements CollectionModule {
   }
 
   static const String moduleId = 'euro_coins';
-  static const String moduleVersion = '2.0.0';
-  static const String defaultCatalogVersion = '2.0.0';
+  static const String moduleVersion = '2.1.0';
+  static const String defaultCatalogVersion = '3.0.0';
 
   static const String settingRequireReversePhoto = 'require_reverse_photo';
   static const String settingShowDeprecatedItems = 'show_deprecated_items';
   static const String settingDefaultCurrency = 'default_currency';
+  static const String settingCollectionMode = 'collection_mode';
 
   static const Set<String> supportedCurrencies = {'EUR', 'USD', 'GBP', 'CHF'};
 
@@ -59,6 +60,7 @@ class EuroCoinsModule implements CollectionModule {
   bool _requireReversePhoto = false;
   bool _showDeprecatedItems = false;
   String _defaultCurrency = 'EUR';
+  EuroCollectionMode _collectionMode = EuroCollectionMode.byTypeCountry;
 
   @override
   ModuleMetadata get metadata => ModuleMetadata(
@@ -337,6 +339,27 @@ class EuroCoinsModule implements CollectionModule {
         ModuleSettingOption(value: 'CHF', labelKey: 'euro.currency.chf'),
       ],
     ),
+    ModuleSettingDefinition(
+      key: settingCollectionMode,
+      labelKey: 'euro.setting.collection_mode',
+      descriptionKey: 'euro.setting.collection_mode_desc',
+      type: ModuleSettingType.singleChoice,
+      defaultValue: 'by_type_country',
+      options: [
+        ModuleSettingOption(
+          value: 'by_type_country',
+          labelKey: 'euro.collection_mode.by_type_country',
+        ),
+        ModuleSettingOption(
+          value: 'by_year_series',
+          labelKey: 'euro.collection_mode.by_year_series',
+        ),
+        ModuleSettingOption(
+          value: 'with_german_mints',
+          labelKey: 'euro.collection_mode.with_german_mints',
+        ),
+      ],
+    ),
   ];
 
   @override
@@ -344,6 +367,7 @@ class EuroCoinsModule implements CollectionModule {
     settingRequireReversePhoto: _requireReversePhoto,
     settingShowDeprecatedItems: _showDeprecatedItems,
     settingDefaultCurrency: _defaultCurrency,
+    settingCollectionMode: _collectionMode.storageKey,
   });
 
   @override
@@ -359,6 +383,9 @@ class EuroCoinsModule implements CollectionModule {
         if (supportedCurrencies.contains(normalized)) {
           _defaultCurrency = normalized;
         }
+      case settingCollectionMode:
+        _collectionMode = EuroCollectionMode.fromStorageKey(value.toString());
+        _repository.setCollectionMode(_collectionMode);
     }
   }
 

@@ -130,6 +130,12 @@ class EuroCoinsLocalizationProvider extends MapModuleLocalizationProvider {
     'euro.setting.default_currency': 'Default purchase currency',
     'euro.setting.default_currency_desc':
         'Preferred currency code used when recording coin acquisition prices.',
+    'euro.setting.collection_mode': 'Collection mode',
+    'euro.setting.collection_mode_desc':
+        'Choose whether completion counts base types per country, year/series changes, or German mintmarks (A, D, F, G, J).',
+    'euro.collection_mode.by_type_country': 'Type / Country',
+    'euro.collection_mode.by_year_series': 'Year / Series',
+    'euro.collection_mode.with_german_mints': 'With German mints (A–J)',
   };
 
   static const Map<String, String> itTranslations = {
@@ -238,5 +244,11 @@ class EuroCoinsLocalizationProvider extends MapModuleLocalizationProvider {
     'euro.setting.default_currency': 'Valuta predefinita d’acquisto',
     'euro.setting.default_currency_desc':
         'Codice valuta predefinito per registrare il prezzo di acquisizione delle monete.',
+    'euro.setting.collection_mode': 'Modalità collezione',
+    'euro.setting.collection_mode_desc':
+        'Scegli se calcolare il completamento per tipo/paese, includendo cambi di serie/anno o anche le zecche tedesche (A, D, F, G, J).',
+    'euro.collection_mode.by_type_country': 'Tipo / Paese',
+    'euro.collection_mode.by_year_series': 'Anno / Serie',
+    'euro.collection_mode.with_german_mints': 'Con zecche tedesche (A–J)',
   };
 }
