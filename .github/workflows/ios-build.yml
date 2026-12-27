@@ -1,0 +1,42 @@
+name: iOS Build Check (macOS / Xcode)
+
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - 'lib/core/adaptive_ui/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/ios-build.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'lib/core/adaptive_ui/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    name: Validate iOS build (no codesign)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate localizations & Drift code
+        run: |
+          flutter gen-l10n
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyze Dart code
+        run: flutter analyze
+
+      - name: Build iOS release (no codesign)
+        run: flutter build ios --release --no-codesign
