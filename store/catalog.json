@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-27",
   "plugins": [
     {
       "id": "euro_coins",
@@ -16,12 +16,12 @@
         "it": "Monete Euro"
       },
       "summary": {
-        "en": "24 Euro issuers, 398 coins (circulation, series, German mints, 2€ commemoratives), and cached Wikimedia previews.",
-        "it": "24 emittenti Euro, 398 monete (ordinarie, serie, zecche tedesche, commemorative 2€) e anteprime Wikimedia in cache."
+        "en": "24 Euro issuers, 423 validated coins (circulation, series, German mints, 2€ commemoratives), and cached Wikimedia previews.",
+        "it": "24 emittenti Euro, 423 monete validate (ordinarie, serie, zecche tedesche, commemorative 2€) e anteprime Wikimedia in cache."
       },
       "description": {
-        "en": "Offline-first catalog backed by versioned JSON v3.0.0 covering all 24 Euro issuers (20 Eurozone countries and 4 microstates), 192 primary circulation coins, 32 German mint variants, 60 secondary series/map changes, and 114 commemorative 2€ issues with 198 Wikimedia Commons preview thumbnails, collection modes, and assisted photo scanner.",
-        "it": "Catalogo offline-first basato su JSON v3.0.0 per tutti i 24 emittenti Euro (20 paesi e 4 microstati), 192 monete ordinarie base, 32 varianti di zecca tedesche, 60 cambi serie/mappa e 114 commemorative 2€ con 198 anteprime Wikimedia Commons in cache locale, modalità collezione e scanner assistito."
+        "en": "Offline-first catalog backed by validated JSON v3.1.0 covering all 24 Euro issuers (20 Eurozone countries and 4 microstates), 192 primary circulation coins, 32 German mint variants, 60 secondary series/map changes, and 139 curated bilingual commemorative 2€ issues with 152 Wikimedia Commons preview thumbnails, collection modes, and assisted photo scanner.",
+        "it": "Catalogo offline-first basato su JSON validato v3.1.0 per tutti i 24 emittenti Euro (20 paesi e 4 microstati), 192 monete ordinarie base, 32 varianti di zecca tedesche, 60 cambi serie/mappa e 139 commemorative 2€ bilingui curate con 152 anteprime Wikimedia Commons in cache locale, modalità collezione e scanner assistito."
       },
       "schemaFields": [
         "currency_system",

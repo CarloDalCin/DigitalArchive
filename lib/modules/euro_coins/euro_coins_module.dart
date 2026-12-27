@@ -46,7 +46,7 @@ class EuroCoinsModule implements CollectionModule {
 
   static const String moduleId = 'euro_coins';
   static const String moduleVersion = '2.1.0';
-  static const String defaultCatalogVersion = '3.0.0';
+  static const String defaultCatalogVersion = '3.1.0';
 
   static const String settingRequireReversePhoto =
       EuroCoinsSettings.keyRequireReversePhoto;
