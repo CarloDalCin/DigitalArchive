@@ -396,7 +396,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               AdaptiveListTile(
                 title: Text(l10n.appTitle),
                 subtitle: Text(l10n.settingsOfflineBadge),
-                additionalInfo: const Text('2.1.0'),
+                additionalInfo: const Text('2.1.1'),
               ),
               AdaptiveListTile(
                 leading: Icon(
