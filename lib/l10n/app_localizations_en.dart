@@ -489,10 +489,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsUiStyle => 'Interface style';
 
   @override
-  String get uiStyleNative => 'Native device (Default)';
+  String get uiStyleNative => 'Native';
 
   @override
-  String get uiStyleNativeDesc => 'Material 3 on Android, Liquid Glass on iOS';
+  String get uiStyleNativeDesc =>
+      'Material 3 on Android; native SwiftUI Tab Bar and Sheets on iOS (with GlassSurface fallback)';
 
   @override
   String get uiStyleMaterial3 => 'Material 3';
@@ -509,11 +510,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Native iOS Cupertino components with frosted glass and fluid motion';
 
   @override
-  String get uiStyleFusion => 'Material 3 × Liquid Glass';
+  String get uiStyleFusion => 'Fusion';
 
   @override
   String get uiStyleFusionDesc =>
-      'Fluid liquid animations and light frosted glass with bold Material 3 buttons and colors';
+      'Hybrid Flutter Material 3 + GlassSurface renderer on both platforms';
 
   @override
   String get settingsDefaultCurrency => 'Default currency';

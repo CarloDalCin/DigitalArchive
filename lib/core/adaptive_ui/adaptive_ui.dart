@@ -8,3 +8,5 @@ export 'adaptive_scaffold.dart';
 export 'adaptive_search_bar.dart';
 export 'adaptive_sheet.dart';
 export 'glass_surface.dart';
+export 'native_ios/native_ios_bridge.dart';
+export 'native_ios/native_ios_tab_bar.dart';

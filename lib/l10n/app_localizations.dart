@@ -1007,13 +1007,13 @@ abstract class AppLocalizations {
   /// No description provided for @uiStyleNative.
   ///
   /// In en, this message translates to:
-  /// **'Native device (Default)'**
+  /// **'Native'**
   String get uiStyleNative;
 
   /// No description provided for @uiStyleNativeDesc.
   ///
   /// In en, this message translates to:
-  /// **'Material 3 on Android, Liquid Glass on iOS'**
+  /// **'Material 3 on Android; native SwiftUI Tab Bar and Sheets on iOS (with GlassSurface fallback)'**
   String get uiStyleNativeDesc;
 
   /// No description provided for @uiStyleMaterial3.
@@ -1043,13 +1043,13 @@ abstract class AppLocalizations {
   /// No description provided for @uiStyleFusion.
   ///
   /// In en, this message translates to:
-  /// **'Material 3 × Liquid Glass'**
+  /// **'Fusion'**
   String get uiStyleFusion;
 
   /// No description provided for @uiStyleFusionDesc.
   ///
   /// In en, this message translates to:
-  /// **'Fluid liquid animations and light frosted glass with bold Material 3 buttons and colors'**
+  /// **'Hybrid Flutter Material 3 + GlassSurface renderer on both platforms'**
   String get uiStyleFusionDesc;
 
   /// No description provided for @settingsDefaultCurrency.

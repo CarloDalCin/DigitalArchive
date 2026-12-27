@@ -237,33 +237,22 @@ class _ModuleSettingsScreenState extends ConsumerState<ModuleSettingsScreen> {
       onTap: _busy
           ? null
           : () async {
-              final picked = await showAdaptiveModalSheet<String>(
+              final picked = await showAdaptiveActionSheet<String>(
                 context: context,
                 title: label,
-                builder: (sheetContext) => ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final opt in def.options)
-                      AdaptiveListTile(
-                        title: Text(
-                          localizer.translate(
-                            module.localization,
-                            activeLocale,
-                            opt.labelKey,
-                          ),
-                        ),
-                        trailing: opt.value == activeVal
-                            ? Icon(
-                                isCupertino(sheetContext)
-                                    ? CupertinoIcons.check_mark
-                                    : Icons.check,
-                                color: adaptivePrimaryColor(sheetContext),
-                              )
-                            : null,
-                        onTap: () => Navigator.of(sheetContext).pop(opt.value),
+                actions: [
+                  for (final opt in def.options)
+                    AdaptiveSheetAction<String>(
+                      id: opt.value,
+                      value: opt.value,
+                      title: localizer.translate(
+                        module.localization,
+                        activeLocale,
+                        opt.labelKey,
                       ),
-                  ],
-                ),
+                      isSelected: opt.value == activeVal,
+                    ),
+                ],
               );
               if (picked != null && mounted) {
                 setState(() => _busy = true);

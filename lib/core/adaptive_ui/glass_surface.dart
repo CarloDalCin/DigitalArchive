@@ -4,16 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/ui_style_controller.dart';
 
-/// Propagates the active [ResolvedUiStyle] across the widget tree so every
-/// adaptive component renders Material 3, Liquid Glass, or Fusion consistently.
+/// Propagates the active [ResolvedUiStyle] and [RenderStyle] across the widget
+/// tree so every adaptive component renders consistently.
 class AdaptiveUiStyleScope extends InheritedWidget {
   const AdaptiveUiStyleScope({
     super.key,
     required this.style,
+    this.renderStyle = RenderStyle.native,
     required super.child,
   });
 
   final ResolvedUiStyle style;
+  final RenderStyle renderStyle;
 
   static ResolvedUiStyle? maybeOf(BuildContext context) {
     return context
@@ -30,9 +32,16 @@ class AdaptiveUiStyleScope extends InheritedWidget {
         : ResolvedUiStyle.material3;
   }
 
+  static RenderStyle renderStyleOf(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<AdaptiveUiStyleScope>()
+            ?.renderStyle ??
+        RenderStyle.native;
+  }
+
   @override
   bool updateShouldNotify(covariant AdaptiveUiStyleScope oldWidget) {
-    return oldWidget.style != style;
+    return oldWidget.style != style || oldWidget.renderStyle != renderStyle;
   }
 }
 

@@ -153,33 +153,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(fontSize: 12, color: secondary),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+            child: Text(
+              l10n.settingsUiStyle,
+              style: TextStyle(fontSize: 12, color: secondary),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: AdaptiveSegmentedControl<RenderStyle>(
+              segments: {
+                RenderStyle.native: l10n.uiStyleNative,
+                RenderStyle.fusion: l10n.uiStyleFusion,
+              },
+              selected: currentUiStyle,
+              onChanged: (style) => ref
+                  .read(uiStylePreferenceProvider.notifier)
+                  .setPreference(style),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+            child: Text(
+              currentUiStyle == RenderStyle.native
+                  ? l10n.uiStyleNativeDesc
+                  : l10n.uiStyleFusionDesc,
+              style: TextStyle(fontSize: 12, color: secondary),
+            ),
+          ),
           AdaptiveListSection(
             children: [
-              AdaptiveListTile(
-                leading: Icon(
-                  isCupertino(context)
-                      ? CupertinoIcons.paintbrush
-                      : Icons.auto_awesome_outlined,
-                  color: adaptivePrimaryColor(context),
-                ),
-                title: Text(l10n.settingsUiStyle),
-                additionalInfo: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 160),
-                  child: Text(
-                    _uiStyleLabel(currentUiStyle, l10n),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-                trailing: Icon(
-                  isCupertino(context)
-                      ? CupertinoIcons.chevron_forward
-                      : Icons.chevron_right,
-                  size: 18,
-                ),
-                onTap: () => _pickUiStyle(context, currentUiStyle, l10n),
-              ),
               AdaptiveListTile(
                 leading: Icon(
                   isCupertino(context)
@@ -425,113 +429,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Future<void> _pickUiStyle(
-    BuildContext context,
-    AppUiStylePreference current,
-    AppLocalizations l10n,
-  ) async {
-    final picked = await showAdaptiveModalSheet<AppUiStylePreference>(
-      context: context,
-      title: l10n.settingsUiStyle,
-      builder: (sheetContext) => ListView(
-        shrinkWrap: true,
-        children: [
-          for (final style in AppUiStylePreference.values)
-            AdaptiveListTile(
-              leading: Icon(
-                _uiStyleIcon(sheetContext, style),
-                color: style == current
-                    ? adaptivePrimaryColor(sheetContext)
-                    : null,
-              ),
-              title: Text(
-                _uiStyleLabel(style, l10n),
-                style: TextStyle(
-                  fontWeight: style == current
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                ),
-              ),
-              subtitle: Text(_uiStyleDescription(style, l10n)),
-              trailing: style == current
-                  ? Icon(
-                      isCupertino(sheetContext)
-                          ? CupertinoIcons.check_mark
-                          : Icons.check,
-                      color: adaptivePrimaryColor(sheetContext),
-                    )
-                  : null,
-              onTap: () => Navigator.of(sheetContext).pop(style),
-            ),
-        ],
-      ),
-    );
-    if (picked != null && mounted) {
-      await ref.read(uiStylePreferenceProvider.notifier).setPreference(picked);
-    }
-  }
-
-  IconData _uiStyleIcon(BuildContext context, AppUiStylePreference style) {
-    final cupertino = isCupertino(context);
-    return switch (style) {
-      AppUiStylePreference.nativeDevice =>
-        cupertino ? CupertinoIcons.device_phone_portrait : Icons.phone_android,
-      AppUiStylePreference.material3 =>
-        cupertino ? CupertinoIcons.square_grid_2x2 : Icons.layers_outlined,
-      AppUiStylePreference.liquidGlass =>
-        cupertino ? CupertinoIcons.drop_fill : Icons.water_drop_outlined,
-      AppUiStylePreference.materialLiquidFusion =>
-        cupertino ? CupertinoIcons.sparkles : Icons.auto_awesome,
-    };
-  }
-
-  String _uiStyleLabel(AppUiStylePreference style, AppLocalizations l10n) {
-    return switch (style) {
-      AppUiStylePreference.nativeDevice => l10n.uiStyleNative,
-      AppUiStylePreference.material3 => l10n.uiStyleMaterial3,
-      AppUiStylePreference.liquidGlass => l10n.uiStyleLiquidGlass,
-      AppUiStylePreference.materialLiquidFusion => l10n.uiStyleFusion,
-    };
-  }
-
-  String _uiStyleDescription(
-    AppUiStylePreference style,
-    AppLocalizations l10n,
-  ) {
-    return switch (style) {
-      AppUiStylePreference.nativeDevice => l10n.uiStyleNativeDesc,
-      AppUiStylePreference.material3 => l10n.uiStyleMaterial3Desc,
-      AppUiStylePreference.liquidGlass => l10n.uiStyleLiquidGlassDesc,
-      AppUiStylePreference.materialLiquidFusion => l10n.uiStyleFusionDesc,
-    };
-  }
-
   Future<void> _pickDefaultCurrency(
     BuildContext context,
     DefaultCurrencyPreference current,
     AppLocalizations l10n,
   ) async {
-    final picked = await showAdaptiveModalSheet<DefaultCurrencyPreference>(
+    final picked = await showAdaptiveActionSheet<DefaultCurrencyPreference>(
       context: context,
       title: l10n.settingsDefaultCurrency,
-      builder: (sheetContext) => ListView(
-        shrinkWrap: true,
-        children: [
-          for (final currency in DefaultCurrencyPreference.values)
-            AdaptiveListTile(
-              title: Text(currency.displayLabel),
-              trailing: currency == current
-                  ? Icon(
-                      isCupertino(sheetContext)
-                          ? CupertinoIcons.check_mark
-                          : Icons.check,
-                      color: adaptivePrimaryColor(sheetContext),
-                    )
-                  : null,
-              onTap: () => Navigator.of(sheetContext).pop(currency),
-            ),
-        ],
-      ),
+      actions: [
+        for (final currency in DefaultCurrencyPreference.values)
+          AdaptiveSheetAction<DefaultCurrencyPreference>(
+            id: currency.code,
+            value: currency,
+            title: currency.displayLabel,
+            isSelected: currency == current,
+          ),
+      ],
     );
     if (picked != null && mounted) {
       await ref.read(defaultCurrencyProvider.notifier).setPreference(picked);
@@ -543,27 +457,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     DefaultConditionPreference current,
     AppLocalizations l10n,
   ) async {
-    final picked = await showAdaptiveModalSheet<DefaultConditionPreference>(
+    final picked = await showAdaptiveActionSheet<DefaultConditionPreference>(
       context: context,
       title: l10n.settingsDefaultCondition,
-      builder: (sheetContext) => ListView(
-        shrinkWrap: true,
-        children: [
-          for (final pref in DefaultConditionPreference.values)
-            AdaptiveListTile(
-              title: Text(_defaultConditionLabel(pref, l10n)),
-              trailing: pref == current
-                  ? Icon(
-                      isCupertino(sheetContext)
-                          ? CupertinoIcons.check_mark
-                          : Icons.check,
-                      color: adaptivePrimaryColor(sheetContext),
-                    )
-                  : null,
-              onTap: () => Navigator.of(sheetContext).pop(pref),
-            ),
-        ],
-      ),
+      actions: [
+        for (final pref in DefaultConditionPreference.values)
+          AdaptiveSheetAction<DefaultConditionPreference>(
+            id: pref.storageValue,
+            value: pref,
+            title: _defaultConditionLabel(pref, l10n),
+            isSelected: pref == current,
+          ),
+      ],
     );
     if (picked != null && mounted) {
       await ref.read(defaultConditionProvider.notifier).setPreference(picked);

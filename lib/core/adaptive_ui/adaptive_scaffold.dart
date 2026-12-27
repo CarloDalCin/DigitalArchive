@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/ui_style_controller.dart';
 import 'adaptive_platform.dart';
 import 'glass_surface.dart';
+import 'native_ios/native_ios_bridge.dart';
+import 'native_ios/native_ios_tab_bar.dart';
 
 /// Describes a top-level tab inside an [AdaptiveTabScaffold].
 class AdaptiveTabItem {
@@ -13,6 +15,8 @@ class AdaptiveTabItem {
     this.materialSelectedIcon,
     required this.cupertinoIcon,
     this.cupertinoSelectedIcon,
+    this.sfSymbol = 'circle',
+    this.selectedSfSymbol,
     required this.builder,
   });
 
@@ -21,12 +25,14 @@ class AdaptiveTabItem {
   final IconData? materialSelectedIcon;
   final IconData cupertinoIcon;
   final IconData? cupertinoSelectedIcon;
+  final String sfSymbol;
+  final String? selectedSfSymbol;
   final WidgetBuilder builder;
 }
 
-/// Top-level tab scaffold rendering a Material 3 [NavigationBar] or a shared
-/// floating frosted pill dock ([_FloatingGlassNavDock]) using [GlassSurface]
-/// for both Liquid Glass (iOS) and Material 3 × Liquid Glass Fusion modes.
+/// Top-level tab scaffold rendering a Material 3 [NavigationBar], the optional
+/// native SwiftUI [NativeIosTabBar] on iOS when available, or the shared
+/// floating frosted pill dock ([_FloatingGlassNavDock]) using [GlassSurface].
 class AdaptiveTabScaffold extends StatelessWidget {
   const AdaptiveTabScaffold({
     super.key,
@@ -82,14 +88,30 @@ class AdaptiveTabScaffold extends StatelessWidget {
         ),
       );
 
+      final fallbackDock = _FloatingGlassNavDock(
+        items: items,
+        currentIndex: currentIndex,
+        onIndexChanged: onIndexChanged,
+        useCupertinoIcons: !isFusion,
+      );
+
       final dock = SafeArea(
         top: false,
-        child: _FloatingGlassNavDock(
-          items: items,
-          currentIndex: currentIndex,
-          onIndexChanged: onIndexChanged,
-          useCupertinoIcons: !isFusion,
-        ),
+        child: !isFusion
+            ? NativeIosTabBar(
+                tabs: [
+                  for (final item in items)
+                    NativeIosTabSpec(
+                      label: item.label,
+                      sfSymbol: item.sfSymbol,
+                      selectedSfSymbol: item.selectedSfSymbol,
+                    ),
+                ],
+                selectedIndex: currentIndex,
+                onSelected: onIndexChanged,
+                fallback: fallbackDock,
+              )
+            : fallbackDock,
       );
 
       if (!isFusion) {

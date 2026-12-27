@@ -180,48 +180,31 @@ void main() {
       );
     });
 
-    test('resolves AppUiStylePreference properly for Android and iOS', () {
+    test('resolves RenderStyle properly for Android and iOS including legacy values', () {
+      expect(RenderStyle.fromStorageValue(null), RenderStyle.native);
+      expect(RenderStyle.fromStorageValue('native'), RenderStyle.native);
+      expect(RenderStyle.fromStorageValue('material3'), RenderStyle.native);
+      expect(RenderStyle.fromStorageValue('liquid_glass'), RenderStyle.native);
+      expect(RenderStyle.fromStorageValue('fusion'), RenderStyle.fusion);
       expect(
-        AppUiStylePreference.fromStorageValue(null),
-        AppUiStylePreference.nativeDevice,
-      );
-      expect(
-        AppUiStylePreference.fromStorageValue('material_liquid_fusion'),
-        AppUiStylePreference.materialLiquidFusion,
+        RenderStyle.fromStorageValue('material_liquid_fusion'),
+        RenderStyle.fusion,
       );
 
       expect(
-        AppUiStylePreference.nativeDevice.resolveForPlatform(
-          TargetPlatform.android,
-        ),
+        RenderStyle.native.resolveForPlatform(TargetPlatform.android),
         ResolvedUiStyle.material3,
       );
       expect(
-        AppUiStylePreference.nativeDevice.resolveForPlatform(
-          TargetPlatform.iOS,
-        ),
+        RenderStyle.native.resolveForPlatform(TargetPlatform.iOS),
         ResolvedUiStyle.liquidGlass,
       );
       expect(
-        AppUiStylePreference.liquidGlass.resolveForPlatform(
-          TargetPlatform.android,
-        ),
-        ResolvedUiStyle.liquidGlass,
-      );
-      expect(
-        AppUiStylePreference.material3.resolveForPlatform(TargetPlatform.iOS),
-        ResolvedUiStyle.material3,
-      );
-      expect(
-        AppUiStylePreference.materialLiquidFusion.resolveForPlatform(
-          TargetPlatform.android,
-        ),
+        RenderStyle.fusion.resolveForPlatform(TargetPlatform.android),
         ResolvedUiStyle.materialLiquidFusion,
       );
       expect(
-        AppUiStylePreference.materialLiquidFusion.resolveForPlatform(
-          TargetPlatform.iOS,
-        ),
+        RenderStyle.fusion.resolveForPlatform(TargetPlatform.iOS),
         ResolvedUiStyle.materialLiquidFusion,
       );
     });

@@ -126,6 +126,7 @@ class DigitalArchiveApp extends ConsumerWidget {
         localeListResolutionCallback: resolveLocale,
         builder: (context, child) => AdaptiveUiStyleScope(
           style: resolvedStyle,
+          renderStyle: uiStylePref,
           child: Theme(
             data: ThemeData(
               colorScheme: ColorScheme.fromSeed(
@@ -170,6 +171,7 @@ class DigitalArchiveApp extends ConsumerWidget {
       localeListResolutionCallback: resolveLocale,
       builder: (context, child) => AdaptiveUiStyleScope(
         style: resolvedStyle,
+        renderStyle: uiStylePref,
         child: child ?? const SizedBox.shrink(),
       ),
       home: const _RootShell(),
@@ -196,6 +198,8 @@ class _RootShell extends ConsumerWidget {
           materialSelectedIcon: Icons.collections_bookmark,
           cupertinoIcon: CupertinoIcons.collections,
           cupertinoSelectedIcon: CupertinoIcons.collections_solid,
+          sfSymbol: 'rectangle.stack',
+          selectedSfSymbol: 'rectangle.stack.fill',
           builder: (_) => const HomeScreen(),
         ),
         AdaptiveTabItem(
@@ -204,6 +208,8 @@ class _RootShell extends ConsumerWidget {
           materialSelectedIcon: Icons.storefront,
           cupertinoIcon: CupertinoIcons.bag,
           cupertinoSelectedIcon: CupertinoIcons.bag_fill,
+          sfSymbol: 'bag',
+          selectedSfSymbol: 'bag.fill',
           builder: (_) => const PluginStoreScreen(),
         ),
         AdaptiveTabItem(
@@ -212,6 +218,8 @@ class _RootShell extends ConsumerWidget {
           materialSelectedIcon: Icons.settings,
           cupertinoIcon: CupertinoIcons.settings,
           cupertinoSelectedIcon: CupertinoIcons.settings_solid,
+          sfSymbol: 'gearshape',
+          selectedSfSymbol: 'gearshape.fill',
           builder: (_) => const SettingsScreen(),
         ),
       ],

@@ -41,7 +41,7 @@ class AppBootstrap {
   final PermissionDiagnosticsService permissionDiagnosticsService;
   final AppLocalePreference initialLocalePreference;
   final AppThemePreference initialThemePreference;
-  final AppUiStylePreference initialUiStylePreference;
+  final RenderStyle initialUiStylePreference;
   final DefaultCurrencyPreference initialDefaultCurrency;
   final PreviewDownloadPolicy initialPreviewDownloadPolicy;
   final DefaultConditionPreference initialDefaultCondition;
@@ -114,7 +114,7 @@ Future<AppBootstrap> bootstrapApp({
   final initialTheme = AppThemePreference.fromStorageValue(savedThemeRaw);
 
   final savedUiStyleRaw = await coreDb.getPreference(kUiStylePreferenceKey);
-  final initialUiStyle = AppUiStylePreference.fromStorageValue(savedUiStyleRaw);
+  final initialUiStyle = RenderStyle.fromStorageValue(savedUiStyleRaw);
 
   final savedCurrencyRaw =
       await coreDb.getPreference(kDefaultCurrencyPreferenceKey);

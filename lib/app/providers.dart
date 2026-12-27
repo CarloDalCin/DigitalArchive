@@ -40,8 +40,8 @@ final initialThemePreferenceProvider = Provider<AppThemePreference>(
   (ref) => AppThemePreference.system,
 );
 
-final initialUiStylePreferenceProvider = Provider<AppUiStylePreference>(
-  (ref) => AppUiStylePreference.nativeDevice,
+final initialUiStylePreferenceProvider = Provider<RenderStyle>(
+  (ref) => RenderStyle.native,
 );
 
 final initialDefaultCurrencyProvider = Provider<DefaultCurrencyPreference>(
@@ -116,15 +116,15 @@ class ThemePreferenceNotifier extends Notifier<AppThemePreference> {
 }
 
 final uiStylePreferenceProvider =
-    NotifierProvider<UiStylePreferenceNotifier, AppUiStylePreference>(
+    NotifierProvider<UiStylePreferenceNotifier, RenderStyle>(
       UiStylePreferenceNotifier.new,
     );
 
-class UiStylePreferenceNotifier extends Notifier<AppUiStylePreference> {
+class UiStylePreferenceNotifier extends Notifier<RenderStyle> {
   @override
-  AppUiStylePreference build() => ref.read(initialUiStylePreferenceProvider);
+  RenderStyle build() => ref.read(initialUiStylePreferenceProvider);
 
-  Future<void> setPreference(AppUiStylePreference preference) async {
+  Future<void> setPreference(RenderStyle preference) async {
     state = preference;
     await ref
         .read(coreDatabaseProvider)

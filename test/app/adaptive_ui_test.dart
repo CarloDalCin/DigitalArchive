@@ -133,10 +133,8 @@ void main() {
     final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(materialApp.themeMode, ThemeMode.dark);
 
-    // Switch UI style to Material 3 × Liquid Glass Fusion.
-    await tester.tap(find.text('Interface style'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Material 3 × Liquid Glass'));
+    // Switch RenderStyle to Fusion via segmented control.
+    await tester.tap(find.text('Fusion'));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(GlassSurface), findsWidgets);
@@ -146,34 +144,23 @@ void main() {
       ),
       ResolvedUiStyle.materialLiquidFusion,
     );
-
-    // Switch UI style to Liquid Glass on Android -> renders CupertinoApp + GlassSurface pill dock.
-    await tester.tap(find.text('Interface style'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Liquid Glass'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CupertinoApp), findsOneWidget);
-    expect(find.byType(CupertinoTabBar), findsNothing);
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(find.byType(GlassSurface), findsWidgets);
-
-    // Switch back to Material 3 to verify Italian locale + Diagnostics modal.
-    await tester.tap(
-      find.descendant(
-        of: find.byType(GlassSurface),
-        matching: find.text('Settings'),
-      ).last,
+    expect(
+      AdaptiveUiStyleScope.renderStyleOf(
+        tester.element(find.text('Appearance & Preferences')),
+      ),
+      RenderStyle.fusion,
     );
+
+    // Switch back to Native (Material 3 on Android) and verify Italian locale + Diagnostics modal.
+    await tester.tap(find.text('Native'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Interface style'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Material 3'));
-    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
 
     await tester.tap(find.text('Italiano'));
     await tester.pumpAndSettle();
     expect(find.text('Impostazioni'), findsWidgets);
     expect(find.text('Store Plugin'), findsOneWidget);
+    expect(find.text('Nativo'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Diagnostica'),
@@ -188,7 +175,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('renders modernized Liquid Glass shell on iOS and can switch to Material 3', (
+  testWidgets('renders modernized Liquid Glass fallback shell on iOS and can switch to Fusion', (
     tester,
   ) async {
     final setup = await createInMemoryBoot(tester);
@@ -228,12 +215,16 @@ void main() {
         tester.widget<CupertinoApp>(find.byType(CupertinoApp));
     expect(cupertinoApp.theme?.brightness, Brightness.dark);
 
-    // Switch UI style explicitly to Material 3 on iOS.
-    await tester.tap(find.text('Interface style'));
+    // Switch RenderStyle explicitly to Fusion on iOS.
+    await tester.tap(find.text('Fusion'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Material 3'));
-    await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(MaterialApp), findsOneWidget);
+    expect(
+      AdaptiveUiStyleScope.of(
+        tester.element(find.text('Appearance & Preferences')),
+      ),
+      ResolvedUiStyle.materialLiquidFusion,
+    );
     expect(tester.takeException(), isNull);
   });
 
