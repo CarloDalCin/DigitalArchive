@@ -105,6 +105,27 @@ void main() {
     expect(find.text('Appearance & Preferences'), findsOneWidget);
     expect(find.text('Interface style'), findsOneWidget);
     expect(find.text('Collection & Images'), findsOneWidget);
+    // Plugin-specific settings must NOT leak into core SettingsScreen.
+    expect(find.text('Collection mode'), findsNothing);
+
+    // Open Euro Coins -> ModuleSettingsScreen displays Collection mode dynamically.
+    await tester.scrollUntilVisible(
+      find.text('Euro Coins'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Euro Coins'));
+    await tester.pumpAndSettle();
+    expect(find.text('Collection mode'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Dark'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
 
     // Switch theme to Dark and verify MaterialApp updates.
     await tester.tap(find.text('Dark'));
@@ -118,6 +139,7 @@ void main() {
     await tester.tap(find.text('Material 3 × Liquid Glass'));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(GlassSurface), findsWidgets);
     expect(
       AdaptiveUiStyleScope.of(
         tester.element(find.text('Appearance & Preferences')),
@@ -125,19 +147,22 @@ void main() {
       ResolvedUiStyle.materialLiquidFusion,
     );
 
-    // Switch UI style to Liquid Glass on Android -> renders CupertinoTabBar.
+    // Switch UI style to Liquid Glass on Android -> renders CupertinoApp + GlassSurface pill dock.
     await tester.tap(find.text('Interface style'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Liquid Glass'));
     await tester.pumpAndSettle();
-    expect(find.byType(CupertinoTabBar), findsOneWidget);
+    expect(find.byType(CupertinoApp), findsOneWidget);
+    expect(find.byType(CupertinoTabBar), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(GlassSurface), findsWidgets);
 
     // Switch back to Material 3 to verify Italian locale + Diagnostics modal.
     await tester.tap(
       find.descendant(
-        of: find.byType(CupertinoTabBar),
+        of: find.byType(GlassSurface),
         matching: find.text('Settings'),
-      ),
+      ).last,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Interface style'));
@@ -163,7 +188,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('renders pure Cupertino shell on iOS and can switch to Material 3', (
+  testWidgets('renders modernized Liquid Glass shell on iOS and can switch to Material 3', (
     tester,
   ) async {
     final setup = await createInMemoryBoot(tester);
@@ -178,8 +203,10 @@ void main() {
     await tester.pumpWidget(buildApp(setup.boot, TargetPlatform.iOS));
     await tester.pumpAndSettle();
 
-    expect(find.byType(CupertinoTabBar), findsOneWidget);
+    expect(find.byType(CupertinoApp), findsOneWidget);
+    expect(find.byType(CupertinoTabBar), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(GlassSurface), findsWidgets);
     expect(find.text('Euro Coins'), findsOneWidget);
 
     await tester.tap(find.text('Plugin Store'));
@@ -192,6 +219,7 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Appearance & Preferences'), findsOneWidget);
+    expect(find.text('Collection mode'), findsNothing);
 
     // Switch to Dark theme on Cupertino and verify explicit brightness.
     await tester.tap(find.text('Dark'));
@@ -305,6 +333,40 @@ void main() {
 
     expect(find.text('Assisted mode · ML inactive'), findsOneWidget);
     expect(find.text('Add to catalog'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GlassSurface drops BackdropFilter under disableAnimations and highContrast', (
+    tester,
+  ) async {
+    Future<void> pumpGlass({
+      required bool disableAnimations,
+      required bool highContrast,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              disableAnimations: disableAnimations,
+              highContrast: highContrast,
+            ),
+            child: const Scaffold(
+              body: GlassSurface(child: Text('Glass Pill')),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await pumpGlass(disableAnimations: false, highContrast: false);
+    expect(find.byType(BackdropFilter), findsOneWidget);
+
+    await pumpGlass(disableAnimations: true, highContrast: false);
+    expect(find.byType(BackdropFilter), findsNothing);
+
+    await pumpGlass(disableAnimations: false, highContrast: true);
+    expect(find.byType(BackdropFilter), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

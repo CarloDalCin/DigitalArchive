@@ -138,9 +138,9 @@ CREATE VIRTUAL TABLE catalog_search_fts USING fts5(
       expect(migratedItem.ownership.userPhotoObversePath, isNull);
       expect(migratedItem.ownership.userPhotoReversePath, isNull);
 
-      // Sync v3.0.0 catalog over upgraded DB and ensure ownership still survives.
+      // Sync v3.1.0 catalog over upgraded DB and ensure ownership still survives.
       await module.seedIfEmpty();
-      expect(await repository.getStoredCatalogVersion(), '3.0.0');
+      expect(await repository.getStoredCatalogVersion(), '3.1.0');
 
       final afterSync = await module.getItemById('circ_it_200');
       expect(afterSync!.ownership.status, OwnershipStatus.owned);
@@ -161,14 +161,14 @@ CREATE VIRTUAL TABLE catalog_search_fts USING fts5(
       expect(withPhotos.ownership.userPhotoReversePath, '/photos/v2_rev.jpg');
 
       final stats = await module.getStats();
-      expect(stats.totalItems, 306);
+      expect(stats.totalItems, 331);
       expect(stats.ownedItems, 1);
     } finally {
       await module.dispose();
     }
   });
 
-  test('syncing v3.1.0 soft-deprecates dropped items without losing user data',
+  test('syncing v3.2.0 soft-deprecates dropped items without losing user data',
       () async {
     final repository = EuroCoinsRepository();
     final module = EuroCoinsModule(repository: repository);
@@ -176,7 +176,7 @@ CREATE VIRTUAL TABLE catalog_search_fts USING fts5(
 
     try {
       await module.seedIfEmpty();
-      expect(await repository.getStoredCatalogVersion(), '3.0.0');
+      expect(await repository.getStoredCatalogVersion(), '3.1.0');
 
       const ownedRetiredId = 'comm_mc_2007_grace_kelly';
       const unownedRetiredId = 'circ_ad_1';
@@ -196,23 +196,23 @@ CREATE VIRTUAL TABLE catalog_search_fts USING fts5(
         ),
       );
 
-      final v30 = await EuroCoinsCatalogLoader.loadFromAsset();
-      final v31 = EuroCoinsCatalogData(
-        catalogVersion: '3.1.0',
-        moduleId: v30.moduleId,
+      final v31 = await EuroCoinsCatalogLoader.loadFromAsset();
+      final v32 = EuroCoinsCatalogData(
+        catalogVersion: '3.2.0',
+        moduleId: v31.moduleId,
         updatedAt: '2027-01-15T00:00:00Z',
-        currencySystems: v30.currencySystems,
-        issuers: v30.issuers,
-        items: v30.items
+        currencySystems: v31.currencySystems,
+        issuers: v31.issuers,
+        items: v31.items
             .where((item) => item.id != ownedRetiredId && item.id != unownedRetiredId)
             .toList(growable: false),
-        translations: v30.translations,
+        translations: v31.translations,
       );
 
-      await module.syncCatalogData(v31);
+      await module.syncCatalogData(v32);
 
-      expect(await repository.getStoredCatalogVersion(), '3.1.0');
-      expect(module.metadata.catalogVersion, '3.1.0');
+      expect(await repository.getStoredCatalogVersion(), '3.2.0');
+      expect(module.metadata.catalogVersion, '3.2.0');
 
       // Raw DB rows must never be deleted (no ON DELETE CASCADE).
       final retiredRows = await repository.database
@@ -246,13 +246,13 @@ CREATE VIRTUAL TABLE catalog_search_fts USING fts5(
 
       // Default query hides deprecated items without user data, keeps owned ones.
       final defaultItems = await module.queryItems(const FilterQuery());
-      expect(defaultItems, hasLength(305));
+      expect(defaultItems, hasLength(330));
       final defaultIds = defaultItems.map((e) => e.id).toSet();
       expect(defaultIds, contains(ownedRetiredId));
       expect(defaultIds, isNot(contains(unownedRetiredId)));
 
       final defaultStats = await module.getStats();
-      expect(defaultStats.totalItems, 305);
+      expect(defaultStats.totalItems, 330);
       expect(defaultStats.ownedItems, 1);
 
       // Retired item's personal note remains searchable via FTS5.
@@ -264,9 +264,9 @@ CREATE VIRTUAL TABLE catalog_search_fts USING fts5(
       // Enabling show_deprecated_items reveals unowned retired items too.
       await module.applySetting('show_deprecated_items', true);
       final allItems = await module.queryItems(const FilterQuery());
-      expect(allItems, hasLength(306));
+      expect(allItems, hasLength(331));
       expect(allItems.map((e) => e.id), contains(unownedRetiredId));
-      expect((await module.getStats()).totalItems, 306);
+      expect((await module.getStats()).totalItems, 331);
     } finally {
       await module.dispose();
     }
