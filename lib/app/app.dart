@@ -128,8 +128,12 @@ class DigitalArchiveApp extends ConsumerWidget {
           style: resolvedStyle,
           child: Theme(
             data: ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: _seedColor,
+                brightness: resolvedBrightness,
+              ),
+              useMaterial3: true,
               platform: TargetPlatform.iOS,
-              brightness: resolvedBrightness,
             ),
             child: child ?? const SizedBox.shrink(),
           ),

@@ -498,10 +498,8 @@ class _CatalogListRow extends StatelessWidget {
                         if (subtitle.isNotEmpty) const SizedBox(width: 6),
                         AdaptiveBadge(
                           label: 'x${item.ownership.quantity}',
-                          color: const Color(0xFF2563EB).withValues(
-                            alpha: 0.14,
-                          ),
-                          textColor: const Color(0xFF1D4ED8),
+                          color: adaptiveDuplicateContainerColor(context),
+                          textColor: adaptiveDuplicateForegroundColor(context),
                         ),
                       ],
                       if (item.ownership.hasUserPhotos) ...[
@@ -601,8 +599,8 @@ class _CatalogGridTile extends StatelessWidget {
                   if (item.ownership.quantity >= 2)
                     AdaptiveBadge(
                       label: 'x${item.ownership.quantity}',
-                      color: const Color(0xFF2563EB).withValues(alpha: 0.14),
-                      textColor: const Color(0xFF1D4ED8),
+                      color: adaptiveDuplicateContainerColor(context),
+                      textColor: adaptiveDuplicateForegroundColor(context),
                     ),
                 ],
               ),
@@ -661,12 +659,12 @@ class _OwnershipToggleIcon extends StatelessWidget {
       OwnershipStatus.owned => (
           Icons.check_circle,
           CupertinoIcons.check_mark_circled_solid,
-          const Color(0xFF1B8A5A),
+          adaptiveSuccessColor(context),
         ),
       OwnershipStatus.duplicate => (
           Icons.library_add_check,
           CupertinoIcons.plus_circle_fill,
-          const Color(0xFF2563EB),
+          adaptivePrimaryColor(context),
         ),
       OwnershipStatus.missing => (
           Icons.radio_button_unchecked,

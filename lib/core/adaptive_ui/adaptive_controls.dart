@@ -1,11 +1,9 @@
-import 'dart:ui';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/ui_style_controller.dart';
 import 'adaptive_platform.dart';
-import 'liquid_glass_surface.dart';
+import 'glass_surface.dart';
 
 /// Visual style variants for [AdaptiveButton].
 enum AdaptiveButtonVariant {
@@ -408,15 +406,13 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
       final safeIdx = selectedIdx < 0 ? 0 : selectedIdx;
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
-      final isDark = theme.brightness == Brightness.dark;
 
-      return LiquidGlassSurface(
+      return GlassSurface(
         borderRadius: BorderRadius.circular(20),
-        blurSigma: 10,
-        enableBlur: true,
+        blurSigma: GlassSurface.defaultBlurSigma,
+        enableBlur: false,
         padding: const EdgeInsets.all(4),
         tintColor: scheme.surfaceContainerHighest,
-        opacity: isDark ? 0.64 : 0.72,
         boxShadow: const [],
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -974,69 +970,53 @@ Future<bool> showAdaptiveConfirmDialog({
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
         final scheme = theme.colorScheme;
-        final isDark = theme.brightness == Brightness.dark;
         return Dialog(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          child: ClipRRect(
+          child: GlassSurface(
             borderRadius: BorderRadius.circular(24),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh.withValues(
-                    alpha: isDark ? 0.84 : 0.90,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: Colors.white.withValues(
-                      alpha: isDark ? 0.16 : 0.72,
-                    ),
-                    width: 0.9,
+            blurSigma: GlassSurface.defaultBlurSigma,
+            enableBlur: true,
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(height: 10),
+                Text(
+                  message,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    AdaptiveButton(
+                      label: cancelLabel,
+                      variant: AdaptiveButtonVariant.text,
+                      onPressed: () =>
+                          Navigator.of(dialogContext).pop(false),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      message,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        AdaptiveButton(
-                          label: cancelLabel,
-                          variant: AdaptiveButtonVariant.text,
-                          onPressed: () =>
-                              Navigator.of(dialogContext).pop(false),
-                        ),
-                        const SizedBox(width: 8),
-                        AdaptiveButton(
-                          label: confirmLabel,
-                          variant: isDestructive
-                              ? AdaptiveButtonVariant.destructive
-                              : AdaptiveButtonVariant.primary,
-                          onPressed: () =>
-                              Navigator.of(dialogContext).pop(true),
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    AdaptiveButton(
+                      label: confirmLabel,
+                      variant: isDestructive
+                          ? AdaptiveButtonVariant.destructive
+                          : AdaptiveButtonVariant.primary,
+                      onPressed: () =>
+                          Navigator.of(dialogContext).pop(true),
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
         );

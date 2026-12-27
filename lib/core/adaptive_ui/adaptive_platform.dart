@@ -2,7 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/ui_style_controller.dart';
-import 'liquid_glass_surface.dart';
+import 'glass_surface.dart';
 
 /// Returns the active resolved UI style for the current subtree.
 ResolvedUiStyle resolvedUiStyleOf(BuildContext context) {
@@ -27,24 +27,16 @@ bool isMaterialLiquidFusion(BuildContext context) {
 /// Primary elevated/card surface color adapted for the active UI style.
 Color adaptiveSurfaceColor(BuildContext context) {
   final style = resolvedUiStyleOf(context);
-  if (style == ResolvedUiStyle.liquidGlass) {
-    return CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context)
-        .withValues(alpha: 0.86);
-  }
   final scheme = Theme.of(context).colorScheme;
-  if (style == ResolvedUiStyle.materialLiquidFusion) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return scheme.surfaceContainerLow.withValues(alpha: isDark ? 0.76 : 0.84);
+  if (style == ResolvedUiStyle.liquidGlass ||
+      style == ResolvedUiStyle.materialLiquidFusion) {
+    return scheme.surfaceContainerLow;
   }
   return scheme.surfaceContainerLow;
 }
 
 /// Grouped screen background color adapted for the active UI style.
 Color adaptiveGroupedBackgroundColor(BuildContext context) {
-  if (isCupertino(context)) {
-    return CupertinoColors.systemGroupedBackground.resolveFrom(context);
-  }
   return Theme.of(context).colorScheme.surface;
 }
 
@@ -61,26 +53,52 @@ Color adaptivePrimaryColor(BuildContext context) {
 
 /// Secondary label/subtitle text color adapted for the active UI style.
 Color adaptiveSecondaryTextColor(BuildContext context) {
-  if (isCupertino(context)) {
-    return CupertinoColors.secondaryLabel.resolveFrom(context);
-  }
   return Theme.of(context).colorScheme.onSurfaceVariant;
 }
 
 /// Hairline separator/divider color adapted for the active UI style.
 Color adaptiveSeparatorColor(BuildContext context) {
   final style = resolvedUiStyleOf(context);
-  if (style == ResolvedUiStyle.liquidGlass) {
-    return CupertinoColors.separator.resolveFrom(context);
-  }
   final scheme = Theme.of(context).colorScheme;
-  if (style == ResolvedUiStyle.materialLiquidFusion) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark
-        ? Colors.white.withValues(alpha: 0.14)
-        : scheme.outlineVariant.withValues(alpha: 0.55);
+  if (style == ResolvedUiStyle.liquidGlass ||
+      style == ResolvedUiStyle.materialLiquidFusion) {
+    return scheme.outlineVariant.withValues(alpha: 0.35);
   }
   return scheme.outlineVariant;
+}
+
+/// Semantic destructive/error color from the active Material 3 [ColorScheme].
+Color adaptiveErrorColor(BuildContext context) {
+  return Theme.of(context).colorScheme.error;
+}
+
+/// Semantic success/owned color harmonized with the active [ColorScheme].
+Color adaptiveSuccessColor(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return Color.alphaBlend(
+    scheme.primary.withValues(alpha: 0.12),
+    scheme.tertiary,
+  );
+}
+
+/// Semantic warning container color for notices and disabled/deprecated states.
+Color adaptiveWarningContainerColor(BuildContext context) {
+  return Theme.of(context).colorScheme.tertiaryContainer;
+}
+
+/// Semantic warning foreground color with high contrast on its container.
+Color adaptiveWarningForegroundColor(BuildContext context) {
+  return Theme.of(context).colorScheme.onTertiaryContainer;
+}
+
+/// Semantic duplicate/quantity badge container color.
+Color adaptiveDuplicateContainerColor(BuildContext context) {
+  return Theme.of(context).colorScheme.primaryContainer;
+}
+
+/// Semantic duplicate/quantity badge foreground color.
+Color adaptiveDuplicateForegroundColor(BuildContext context) {
+  return Theme.of(context).colorScheme.onPrimaryContainer;
 }
 
 /// Shows a brief, non-blocking feedback message.
@@ -204,14 +222,10 @@ class _AdaptiveToastPillState extends State<_AdaptiveToastPill>
   Widget build(BuildContext context) {
     final mediaPadding = MediaQuery.maybePaddingOf(context) ?? EdgeInsets.zero;
     final viewInsets = MediaQuery.maybeViewInsetsOf(context) ?? EdgeInsets.zero;
-    final brightness = CupertinoTheme.brightnessOf(context);
-    final backgroundColor = brightness == Brightness.dark
-        ? CupertinoColors.secondarySystemBackground
-            .resolveFrom(context)
-            .withValues(alpha: 0.94)
-        : const Color(0xE61C1C1E);
+    final scheme = Theme.of(context).colorScheme;
+    final backgroundColor = scheme.inverseSurface.withValues(alpha: 0.94);
     final textStyle = CupertinoTheme.of(context).textTheme.textStyle.copyWith(
-          color: CupertinoColors.white,
+          color: scheme.onInverseSurface,
           fontSize: 14,
           fontWeight: FontWeight.w500,
           decoration: TextDecoration.none,
@@ -236,12 +250,12 @@ class _AdaptiveToastPillState extends State<_AdaptiveToastPill>
                   color: backgroundColor,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: CupertinoColors.white.withValues(alpha: 0.12),
-                    width: 0.5,
+                    color: scheme.onInverseSurface.withValues(alpha: 0.14),
+                    width: 0.6,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: CupertinoColors.black.withValues(alpha: 0.2),
+                      color: scheme.shadow.withValues(alpha: 0.22),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),

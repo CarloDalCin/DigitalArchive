@@ -148,11 +148,11 @@ class _ModuleSettingsScreenState extends ConsumerState<ModuleSettingsScreen> {
                   isCupertino(context)
                       ? CupertinoIcons.trash
                       : Icons.restart_alt_outlined,
-                  color: const Color(0xFFDC2626),
+                  color: adaptiveErrorColor(context),
                 ),
                 title: Text(
                   l10n.settingsResetAll,
-                  style: const TextStyle(color: Color(0xFFDC2626)),
+                  style: TextStyle(color: adaptiveErrorColor(context)),
                 ),
                 onTap: _busy ? null : () => _resetModule(module, l10n),
               ),

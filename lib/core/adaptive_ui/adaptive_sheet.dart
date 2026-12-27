@@ -1,14 +1,12 @@
-import 'dart:ui';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/ui_style_controller.dart';
 import 'adaptive_platform.dart';
-import 'liquid_glass_surface.dart';
+import 'glass_surface.dart';
 
-/// Displays a style-adaptive modal bottom sheet with frosted glass blur in
-/// Liquid Glass and Material 3 × Liquid Glass Fusion modes.
+/// Displays a style-adaptive modal bottom sheet using centralized
+/// [GlassSurface] (`radius 28`, `blur 18`) in Liquid Glass and Fusion modes.
 Future<T?> showAdaptiveModalSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -20,6 +18,8 @@ Future<T?> showAdaptiveModalSheet<T>({
     return showCupertinoModalPopup<T>(
       context: context,
       builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final scheme = theme.colorScheme;
         final viewInsets = MediaQuery.viewInsetsOf(sheetContext);
         final maxHeight = MediaQuery.sizeOf(sheetContext).height *
             (isScrollControlled ? 0.92 : 0.6);
@@ -28,60 +28,50 @@ Future<T?> showAdaptiveModalSheet<T>({
           padding: EdgeInsets.only(bottom: viewInsets.bottom),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxHeight),
-            child: ClipRRect(
+            child: GlassSurface(
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
+                top: Radius.circular(28),
               ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: CupertinoPopupSurface(
-                  isSurfacePainted: true,
-                  child: ColoredBox(
-                    color: CupertinoColors.systemBackground
-                        .resolveFrom(sheetContext)
-                        .withValues(alpha: 0.84),
-                    child: SafeArea(
-                      top: false,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(
-                            child: Container(
-                              margin: const EdgeInsets.only(top: 8, bottom: 8),
-                              width: 36,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: CupertinoColors.systemGrey3.resolveFrom(
-                                  sheetContext,
-                                ),
-                                borderRadius: BorderRadius.circular(2.5),
-                              ),
-                            ),
-                          ),
-                          if (title != null) ...[
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                              child: Text(
-                                title,
-                                textAlign: TextAlign.center,
-                                style: CupertinoTheme.of(sheetContext)
-                                    .textTheme
-                                    .navTitleTextStyle,
-                              ),
-                            ),
-                            Container(
-                              height: 0.5,
-                              color: CupertinoColors.separator.resolveFrom(
-                                sheetContext,
-                              ),
-                            ),
-                          ],
-                          Flexible(child: builder(sheetContext)),
-                        ],
+              blurSigma: GlassSurface.defaultBlurSigma,
+              enableBlur: true,
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        margin: const EdgeInsets.only(top: 10, bottom: 10),
+                        width: 38,
+                        height: 4.5,
+                        decoration: BoxDecoration(
+                          color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
                       ),
                     ),
-                  ),
+                    if (title != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 2, 18, 12),
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: (theme.textTheme.titleMedium ?? const TextStyle())
+                              .copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        height: 0.5,
+                        color: scheme.outlineVariant.withValues(alpha: 0.35),
+                      ),
+                    ],
+                    Flexible(child: builder(sheetContext)),
+                  ],
                 ),
               ),
             ),
@@ -100,17 +90,14 @@ Future<T?> showAdaptiveModalSheet<T>({
       elevation: 0,
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
-        final isDark = theme.brightness == Brightness.dark;
         final scheme = theme.colorScheme;
         final viewInsets = MediaQuery.viewInsetsOf(sheetContext);
         return Padding(
           padding: EdgeInsets.only(bottom: viewInsets.bottom),
-          child: LiquidGlassSurface(
+          child: GlassSurface(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            blurSigma: 18,
+            blurSigma: GlassSurface.defaultBlurSigma,
             enableBlur: true,
-            tintColor: isDark ? scheme.surfaceContainerHigh : Colors.white,
-            opacity: isDark ? 0.80 : 0.88,
             child: Material(
               type: MaterialType.transparency,
               child: Column(

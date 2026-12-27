@@ -157,8 +157,8 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                 if (item.isDeprecated) ...[
                   AdaptiveBadge(
                     label: l10n.detailDeprecatedBadge,
-                    color: const Color(0xFFD97706).withValues(alpha: 0.16),
-                    textColor: const Color(0xFFB45309),
+                    color: adaptiveWarningContainerColor(context),
+                    textColor: adaptiveWarningForegroundColor(context),
                   ),
                   const SizedBox(height: 10),
                 ],
@@ -265,10 +265,10 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                           if (_quantity >= 2)
                             AdaptiveBadge(
                               label: l10n.duplicateBadge(_quantity),
-                              color: const Color(0xFF2563EB).withValues(
-                                alpha: 0.14,
+                              color: adaptiveDuplicateContainerColor(context),
+                              textColor: adaptiveDuplicateForegroundColor(
+                                context,
                               ),
-                              textColor: const Color(0xFF1D4ED8),
                             ),
                         ],
                       ),

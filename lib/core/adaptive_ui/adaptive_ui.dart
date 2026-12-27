@@ -7,4 +7,4 @@ export 'adaptive_preview_image.dart';
 export 'adaptive_scaffold.dart';
 export 'adaptive_search_bar.dart';
 export 'adaptive_sheet.dart';
-export 'liquid_glass_surface.dart';
+export 'glass_surface.dart';

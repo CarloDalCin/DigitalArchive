@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/ui_style_controller.dart';
 import 'adaptive_platform.dart';
-import 'liquid_glass_surface.dart';
+import 'glass_surface.dart';
 
 /// Describes a top-level tab inside an [AdaptiveTabScaffold].
 class AdaptiveTabItem {
@@ -24,10 +24,10 @@ class AdaptiveTabItem {
   final WidgetBuilder builder;
 }
 
-/// Top-level tab scaffold rendering a Material 3 [NavigationBar], a translucent
-/// Liquid Glass [CupertinoTabScaffold], or the Material 3 × Liquid Glass Fusion
-/// floating frosted pill dock with sliding liquid selection indicator.
-class AdaptiveTabScaffold extends StatefulWidget {
+/// Top-level tab scaffold rendering a Material 3 [NavigationBar] or a shared
+/// floating frosted pill dock ([_FloatingGlassNavDock]) using [GlassSurface]
+/// for both Liquid Glass (iOS) and Material 3 × Liquid Glass Fusion modes.
+class AdaptiveTabScaffold extends StatelessWidget {
   const AdaptiveTabScaffold({
     super.key,
     required this.items,
@@ -44,126 +44,94 @@ class AdaptiveTabScaffold extends StatefulWidget {
   final ValueChanged<int> onIndexChanged;
 
   @override
-  State<AdaptiveTabScaffold> createState() => _AdaptiveTabScaffoldState();
-}
-
-class _AdaptiveTabScaffoldState extends State<AdaptiveTabScaffold> {
-  late CupertinoTabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = CupertinoTabController(initialIndex: widget.currentIndex);
-  }
-
-  @override
-  void didUpdateWidget(covariant AdaptiveTabScaffold oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final safeIndex = widget.currentIndex.clamp(0, widget.items.length - 1);
-    if (_tabController.index != safeIndex) {
-      _tabController.index = safeIndex;
-    }
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final style = resolvedUiStyleOf(context);
+    final mq = MediaQuery.of(context);
+    const dockClearance = 86.0;
 
-    if (style == ResolvedUiStyle.liquidGlass) {
-      final barBg = CupertinoTheme.of(context).barBackgroundColor.withValues(
-        alpha: 0.76,
-      );
-      return CupertinoTabScaffold(
-        controller: _tabController,
-        tabBar: CupertinoTabBar(
-          backgroundColor: barBg,
-          currentIndex: widget.currentIndex,
-          onTap: widget.onIndexChanged,
-          items: [
-            for (final item in widget.items)
-              BottomNavigationBarItem(
-                icon: Icon(item.cupertinoIcon),
-                activeIcon: item.cupertinoSelectedIcon != null
-                    ? Icon(item.cupertinoSelectedIcon)
-                    : null,
-                label: item.label,
-              ),
-          ],
-        ),
-        tabBuilder: (tabContext, index) => AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          switchInCurve: Curves.easeOutCubic,
-          child: KeyedSubtree(
-            key: ValueKey('cupertino_tab_$index'),
-            child: widget.items[index].builder(tabContext),
+    if (style == ResolvedUiStyle.liquidGlass ||
+        style == ResolvedUiStyle.materialLiquidFusion) {
+      final isFusion = style == ResolvedUiStyle.materialLiquidFusion;
+      final reduceMotion =
+          MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+      final bodyStack = MediaQuery(
+        data: mq.copyWith(
+          padding: mq.padding.copyWith(
+            bottom: mq.padding.bottom + dockClearance,
           ),
         ),
+        child: IndexedStack(
+          index: currentIndex,
+          children: [
+            for (var i = 0; i < items.length; i++)
+              reduceMotion
+                  ? items[i].builder(context)
+                  : AnimatedOpacity(
+                      opacity: currentIndex == i ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedScale(
+                        scale: currentIndex == i ? 1.0 : 0.985,
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                        child: items[i].builder(context),
+                      ),
+                    ),
+          ],
+        ),
       );
-    }
 
-    if (style == ResolvedUiStyle.materialLiquidFusion) {
-      final mq = MediaQuery.of(context);
-      final dockClearance = 82.0;
+      final dock = SafeArea(
+        top: false,
+        child: _FloatingGlassNavDock(
+          items: items,
+          currentIndex: currentIndex,
+          onIndexChanged: onIndexChanged,
+          useCupertinoIcons: !isFusion,
+        ),
+      );
+
+      if (!isFusion) {
+        return CupertinoPageScaffold(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: _ambientSurfaceDecoration(context, isFusion: false),
+                  child: bodyStack,
+                ),
+              ),
+              Positioned(left: 0, right: 0, bottom: 0, child: dock),
+            ],
+          ),
+        );
+      }
 
       return Scaffold(
         extendBody: true,
         backgroundColor: Colors.transparent,
         body: DecoratedBox(
-          decoration: _fusionAmbientDecoration(context),
-          child: MediaQuery(
-            data: mq.copyWith(
-              padding: mq.padding.copyWith(
-                bottom: mq.padding.bottom + dockClearance,
-              ),
-            ),
-            child: IndexedStack(
-              index: widget.currentIndex,
-              children: [
-                for (var i = 0; i < widget.items.length; i++)
-                  AnimatedOpacity(
-                    opacity: widget.currentIndex == i ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutCubic,
-                    child: AnimatedScale(
-                      scale: widget.currentIndex == i ? 1.0 : 0.985,
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      child: widget.items[i].builder(context),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          decoration: _ambientSurfaceDecoration(context, isFusion: true),
+          child: bodyStack,
         ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: _FusionFloatingNavDock(
-            items: widget.items,
-            currentIndex: widget.currentIndex,
-            onIndexChanged: widget.onIndexChanged,
-          ),
-        ),
+        bottomNavigationBar: dock,
       );
     }
 
     return Scaffold(
       body: IndexedStack(
-        index: widget.currentIndex,
+        index: currentIndex,
         children: [
-          for (final item in widget.items) item.builder(context),
+          for (final item in items) item.builder(context),
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: widget.currentIndex,
-        onDestinationSelected: widget.onIndexChanged,
+        selectedIndex: currentIndex,
+        onDestinationSelected: onIndexChanged,
         destinations: [
-          for (final item in widget.items)
+          for (final item in items)
             NavigationDestination(
               icon: Icon(item.materialIcon),
               selectedIcon: item.materialSelectedIcon != null
@@ -177,79 +145,77 @@ class _AdaptiveTabScaffoldState extends State<AdaptiveTabScaffold> {
   }
 }
 
-class _FusionFloatingNavDock extends StatelessWidget {
-  const _FusionFloatingNavDock({
+class _FloatingGlassNavDock extends StatelessWidget {
+  const _FloatingGlassNavDock({
     required this.items,
     required this.currentIndex,
     required this.onIndexChanged,
+    required this.useCupertinoIcons,
   });
 
   final List<AdaptiveTabItem> items;
   final int currentIndex;
   final ValueChanged<int> onIndexChanged;
+  final bool useCupertinoIcons;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final count = items.length;
     final alignX = count <= 1 ? 0.0 : -1.0 + (2.0 * currentIndex) / (count - 1);
 
+    final indicatorColor = useCupertinoIcons
+        ? scheme.primary.withValues(alpha: isDark ? 0.24 : 0.14)
+        : scheme.primaryContainer.withValues(alpha: isDark ? 0.90 : 0.94);
+    final selectedFg =
+        useCupertinoIcons ? scheme.primary : scheme.onPrimaryContainer;
+    final unselectedFg = scheme.onSurfaceVariant;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: LiquidGlassSurface(
-        borderRadius: BorderRadius.circular(28),
-        blurSigma: 16,
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(999),
+        blurSigma: GlassSurface.defaultBlurSigma,
         enableBlur: true,
         padding: const EdgeInsets.all(6),
-        tintColor: isDark ? scheme.surfaceContainerHigh : scheme.surface,
-        opacity: isDark ? 0.76 : 0.86,
         boxShadow: [
           BoxShadow(
-            color: scheme.primary.withValues(alpha: isDark ? 0.22 : 0.14),
-            blurRadius: 24,
+            color: scheme.primary.withValues(alpha: isDark ? 0.18 : 0.10),
+            blurRadius: 22,
             offset: const Offset(0, 8),
           ),
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.08),
-            blurRadius: 14,
+            color: scheme.shadow.withValues(alpha: isDark ? 0.30 : 0.08),
+            blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
         child: SizedBox(
-          height: 58,
+          height: 56,
           child: Stack(
             children: [
-              // Fluid sliding liquid indicator pill
               AnimatedAlign(
-                duration: const Duration(milliseconds: 360),
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 340),
                 curve: Curves.easeOutCubic,
                 alignment: Alignment(alignX, 0),
                 child: FractionallySizedBox(
                   widthFactor: 1 / count,
                   heightFactor: 1,
-                  child: Container(
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: scheme.primaryContainer.withValues(
-                        alpha: isDark ? 0.92 : 0.95,
-                      ),
-                      borderRadius: BorderRadius.circular(22),
+                      color: indicatorColor,
+                      borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: Colors.white.withValues(
-                          alpha: isDark ? 0.18 : 0.65,
+                          alpha: isDark ? 0.14 : 0.28,
                         ),
                         width: 0.8,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: scheme.primary.withValues(
-                            alpha: isDark ? 0.32 : 0.18,
-                          ),
-                          blurRadius: 12,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
                     ),
                   ),
                 ),
@@ -266,8 +232,7 @@ class _FusionFloatingNavDock extends StatelessWidget {
                           selected: currentIndex == i,
                           label: items[i].label,
                           child: Center(
-                            child: AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 220),
+                            child: DefaultTextStyle(
                               style: (theme.textTheme.labelSmall ??
                                       const TextStyle())
                                   .copyWith(
@@ -276,21 +241,19 @@ class _FusionFloatingNavDock extends StatelessWidget {
                                     ? FontWeight.w700
                                     : FontWeight.w600,
                                 color: currentIndex == i
-                                    ? scheme.onPrimaryContainer
-                                    : scheme.onSurfaceVariant,
+                                    ? selectedFg
+                                    : unselectedFg,
+                                decoration: TextDecoration.none,
                               ),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    currentIndex == i
-                                        ? (items[i].materialSelectedIcon ??
-                                              items[i].materialIcon)
-                                        : items[i].materialIcon,
+                                    _resolveIcon(items[i], currentIndex == i),
                                     size: 22,
                                     color: currentIndex == i
-                                        ? scheme.onPrimaryContainer
-                                        : scheme.onSurfaceVariant,
+                                        ? selectedFg
+                                        : unselectedFg,
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -313,24 +276,40 @@ class _FusionFloatingNavDock extends StatelessWidget {
       ),
     );
   }
+
+  IconData _resolveIcon(AdaptiveTabItem item, bool selected) {
+    if (useCupertinoIcons) {
+      return selected
+          ? (item.cupertinoSelectedIcon ?? item.cupertinoIcon)
+          : item.cupertinoIcon;
+    }
+    return selected
+        ? (item.materialSelectedIcon ?? item.materialIcon)
+        : item.materialIcon;
+  }
 }
 
-BoxDecoration _fusionAmbientDecoration(BuildContext context) {
+BoxDecoration _ambientSurfaceDecoration(
+  BuildContext context, {
+  required bool isFusion,
+}) {
   final theme = Theme.of(context);
   final scheme = theme.colorScheme;
   final isDark = theme.brightness == Brightness.dark;
+  final primaryAlpha = isFusion ? (isDark ? 0.11 : 0.06) : (isDark ? 0.06 : 0.03);
+  final tertiaryAlpha = isFusion ? (isDark ? 0.09 : 0.05) : (isDark ? 0.05 : 0.025);
   return BoxDecoration(
     gradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
         Color.alphaBlend(
-          scheme.primary.withValues(alpha: isDark ? 0.11 : 0.06),
+          scheme.primary.withValues(alpha: primaryAlpha),
           scheme.surface,
         ),
         scheme.surface,
         Color.alphaBlend(
-          scheme.tertiary.withValues(alpha: isDark ? 0.09 : 0.05),
+          scheme.tertiary.withValues(alpha: tertiaryAlpha),
           scheme.surface,
         ),
       ],
@@ -373,6 +352,7 @@ class AdaptiveBarIconButton extends StatelessWidget {
         child: Icon(
           action.cupertinoIcon ?? action.icon,
           size: 22,
+          color: adaptivePrimaryColor(context),
         ),
       );
       if (action.tooltip != null) {
@@ -401,9 +381,9 @@ class AdaptiveBarIconButton extends StatelessWidget {
   }
 }
 
-/// Page scaffold adapting cleanly across Material 3, Liquid Glass (translucent
-/// CupertinoNavigationBar), and Material 3 × Liquid Glass Fusion (ambient
-/// gradient canvas + frosted AppBar + bold title).
+/// Page scaffold adapting cleanly across Material 3, Liquid Glass (frosted
+/// [GlassSurface] top bar over ambient canvas), and Material 3 × Liquid Glass
+/// Fusion (frosted [GlassSurface] AppBar + bold semantic typography).
 class AdaptivePageScaffold extends StatelessWidget {
   const AdaptivePageScaffold({
     super.key,
@@ -428,6 +408,24 @@ class AdaptivePageScaffold extends StatelessWidget {
     final content = useSafeArea ? SafeArea(child: body) : body;
 
     if (style == ResolvedUiStyle.liquidGlass) {
+      final mq = MediaQuery.of(context);
+      final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
+      final canPop = ModalRoute.of(context)?.canPop ?? false;
+      final effectiveLeading = leading ??
+          (canPop
+              ? CupertinoButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(32, 32),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: Icon(
+                    CupertinoIcons.back,
+                    size: 24,
+                    color: scheme.primary,
+                  ),
+                )
+              : null);
+
       final trailing = trailingActions.isEmpty
           ? null
           : Row(
@@ -438,18 +436,67 @@ class AdaptivePageScaffold extends StatelessWidget {
               ],
             );
 
+      final barHeight = 52.0;
       return CupertinoPageScaffold(
-        navigationBar: CupertinoNavigationBar(
-          backgroundColor: CupertinoTheme.of(context).barBackgroundColor
-              .withValues(alpha: 0.72),
-          leading: leading,
-          middle: Text(
-            title,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: trailing,
+        backgroundColor: scheme.surface,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: _ambientSurfaceDecoration(context, isFusion: false),
+                child: MediaQuery(
+                  data: mq.copyWith(
+                    padding: mq.padding.copyWith(
+                      top: mq.padding.top + barHeight,
+                    ),
+                  ),
+                  child: useSafeArea ? SafeArea(child: body) : body,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: GlassSurface(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
+                blurSigma: GlassSurface.defaultBlurSigma,
+                enableBlur: true,
+                padding: EdgeInsets.fromLTRB(
+                  effectiveLeading != null ? 8 : 18,
+                  mq.padding.top,
+                  trailing != null ? 8 : 18,
+                  0,
+                ),
+                child: SizedBox(
+                  height: barHeight,
+                  child: Row(
+                    children: [
+                      ?effectiveLeading,
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: (theme.textTheme.titleLarge ?? const TextStyle())
+                              .copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                            color: scheme.onSurface,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ),
+                      ?trailing,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        child: content,
       );
     }
 
@@ -463,7 +510,7 @@ class AdaptivePageScaffold extends StatelessWidget {
                 AdaptiveBarIconButton(action: action),
             ];
       return DecoratedBox(
-        decoration: _fusionAmbientDecoration(context),
+        decoration: _ambientSurfaceDecoration(context, isFusion: true),
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: AppBar(
@@ -479,16 +526,17 @@ class AdaptivePageScaffold extends StatelessWidget {
               ),
             ),
             actions: actions,
-            flexibleSpace: LiquidGlassSurface(
+            flexibleSpace: GlassSurface(
               borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(18),
+                bottom: Radius.circular(24),
               ),
-              blurSigma: 14,
+              blurSigma: GlassSurface.defaultBlurSigma,
               enableBlur: true,
-              opacity: isDark ? 0.68 : 0.80,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.05),
+                  color: theme.colorScheme.shadow.withValues(
+                    alpha: isDark ? 0.22 : 0.06,
+                  ),
                   blurRadius: 12,
                   offset: const Offset(0, 3),
                 ),

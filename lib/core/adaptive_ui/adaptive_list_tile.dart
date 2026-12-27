@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/ui_style_controller.dart';
 import 'adaptive_platform.dart';
-import 'liquid_glass_surface.dart';
+import 'glass_surface.dart';
 
-/// Grouped list section rendering an optional header/footer with a Material 3
-/// [Card], Liquid Glass [CupertinoListSection.insetGrouped], or frosted Fusion
-/// [LiquidGlassSurface].
+/// Grouped list section rendering clean semantic rounded containers without
+/// per-section `BackdropFilter` blur (preserving scroll FPS and legibility per
+/// `adaptive-ui-liquid-m3`).
 class AdaptiveListSection extends StatelessWidget {
   const AdaptiveListSection({
     super.key,
@@ -23,34 +23,11 @@ class AdaptiveListSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = resolvedUiStyleOf(context);
-    if (style == ResolvedUiStyle.liquidGlass) {
-      if (children.isEmpty && header == null) {
-        if (footer == null) {
-          return const SizedBox.shrink();
-        }
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          child: Text(
-            footer!,
-            style: CupertinoTheme.of(context).textTheme.textStyle.copyWith(
-              fontSize: 13,
-              color: CupertinoColors.secondaryLabel.resolveFrom(context),
-            ),
-          ),
-        );
-      }
-
-      return CupertinoListSection.insetGrouped(
-        header: header != null ? Text(header!) : null,
-        footer: footer != null ? Text(footer!) : null,
-        children: children.isEmpty ? null : children,
-      );
-    }
-
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isLiquid = style == ResolvedUiStyle.liquidGlass;
     final isFusion = style == ResolvedUiStyle.materialLiquidFusion;
-    final isDark = theme.brightness == Brightness.dark;
+    final isElevatedRounded = isLiquid || isFusion;
 
     Widget? container;
     if (children.isNotEmpty) {
@@ -65,32 +42,44 @@ class AdaptiveListSection extends StatelessWidget {
                 thickness: 0.5,
                 indent: 16,
                 endIndent: 16,
-                color: isFusion ? adaptiveSeparatorColor(context) : null,
+                color: isElevatedRounded
+                    ? colorScheme.outlineVariant.withValues(alpha: 0.35)
+                    : null,
               ),
           ],
         ],
       );
 
-      container = isFusion
-          ? LiquidGlassSurface(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              borderRadius: BorderRadius.circular(20),
-              blurSigma: 12,
-              enableBlur: true,
-              tintColor: isDark
-                  ? colorScheme.surfaceContainerLow
-                  : Colors.white,
-              opacity: isDark ? 0.66 : 0.78,
-              child: Material(
-                type: MaterialType.transparency,
-                child: column,
+      if (isElevatedRounded) {
+        container = Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                width: 0.7,
               ),
-            )
-          : Card(
-              clipBehavior: Clip.antiAlias,
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              child: column,
-            );
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: isFusion
+                  ? Material(
+                      type: MaterialType.transparency,
+                      child: column,
+                    )
+                  : column,
+            ),
+          ),
+        );
+      } else {
+        container = Card(
+          clipBehavior: Clip.antiAlias,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          child: column,
+        );
+      }
     }
 
     return Padding(
@@ -104,9 +93,10 @@ class AdaptiveListSection extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
               child: Text(
                 header!,
-                style: theme.textTheme.titleSmall?.copyWith(
+                style: (theme.textTheme.titleSmall ?? const TextStyle()).copyWith(
                   color: colorScheme.primary,
-                  fontWeight: isFusion ? FontWeight.w700 : FontWeight.w600,
+                  fontWeight: isElevatedRounded ? FontWeight.w700 : FontWeight.w600,
+                  decoration: TextDecoration.none,
                 ),
               ),
             ),
@@ -116,8 +106,9 @@ class AdaptiveListSection extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
               child: Text(
                 footer!,
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
                   color: colorScheme.onSurfaceVariant,
+                  decoration: TextDecoration.none,
                 ),
               ),
             ),
@@ -149,8 +140,12 @@ class AdaptiveListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     if (isCupertino(context)) {
       return CupertinoListTile(
+        backgroundColor: Colors.transparent,
+        backgroundColorActivated:
+            scheme.surfaceContainerHighest.withValues(alpha: 0.65),
         title: title,
         subtitle: subtitle,
         leading: leading,
@@ -166,9 +161,7 @@ class AdaptiveListTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           DefaultTextStyle.merge(
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: TextStyle(color: scheme.onSurfaceVariant),
             child: additionalInfo!,
           ),
           if (trailing != null) ...[
@@ -189,9 +182,9 @@ class AdaptiveListTile extends StatelessWidget {
   }
 }
 
-/// Style-adaptive card rendering a Material 3 [Card] + [InkWell], a translucent
-/// Liquid Glass card with spring press scale, or a frosted Fusion card
-/// (without BackdropFilter blur per list row to preserve 60/120fps scrolling).
+/// Style-adaptive card rendering a crisp semantic container (no `BackdropFilter`
+/// blur on list/card items) with tactile [LiquidPressScale] on Liquid Glass and
+/// Fusion modes.
 class AdaptiveCard extends StatelessWidget {
   const AdaptiveCard({
     super.key,
@@ -214,7 +207,7 @@ class AdaptiveCard extends StatelessWidget {
     final style = resolvedUiStyleOf(context);
 
     if (style == ResolvedUiStyle.liquidGlass) {
-      return _CupertinoTappableCard(
+      return _SemanticPressCard(
         onTap: onTap,
         padding: effectivePadding,
         margin: effectiveMargin,
@@ -228,38 +221,44 @@ class AdaptiveCard extends StatelessWidget {
       final scheme = theme.colorScheme;
       final content = Padding(padding: effectivePadding, child: child);
 
-      final glassCard = LiquidGlassSurface(
-        margin: effectiveMargin,
-        borderRadius: BorderRadius.circular(18),
-        enableBlur: false,
-        tintColor: isDark ? scheme.surfaceContainerLow : Colors.white,
-        opacity: isDark ? 0.72 : 0.82,
-        borderColor: isDark
-            ? Colors.white.withValues(alpha: 0.14)
-            : Colors.white.withValues(alpha: 0.78),
-        boxShadow: [
-          BoxShadow(
-            color: scheme.primary.withValues(alpha: isDark ? 0.12 : 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+      final card = Padding(
+        padding: effectiveMargin,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.35),
+              width: 0.8,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: isDark ? 0.18 : 0.05),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-        child: onTap != null
-            ? Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: onTap,
-                  child: content,
-                ),
-              )
-            : content,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: onTap != null
+                ? Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: onTap,
+                      child: content,
+                    ),
+                  )
+                : content,
+          ),
+        ),
       );
 
-      if (onTap == null) return glassCard;
+      if (onTap == null) return card;
       return LiquidPressScale(
         pressedScale: 0.975,
-        child: glassCard,
+        child: card,
       );
     }
 
@@ -274,8 +273,8 @@ class AdaptiveCard extends StatelessWidget {
   }
 }
 
-class _CupertinoTappableCard extends StatefulWidget {
-  const _CupertinoTappableCard({
+class _SemanticPressCard extends StatefulWidget {
+  const _SemanticPressCard({
     required this.child,
     required this.padding,
     required this.margin,
@@ -288,10 +287,10 @@ class _CupertinoTappableCard extends StatefulWidget {
   final VoidCallback? onTap;
 
   @override
-  State<_CupertinoTappableCard> createState() => _CupertinoTappableCardState();
+  State<_SemanticPressCard> createState() => _SemanticPressCardState();
 }
 
-class _CupertinoTappableCardState extends State<_CupertinoTappableCard> {
+class _SemanticPressCardState extends State<_SemanticPressCard> {
   bool _pressed = false;
 
   void _setPressed(bool value) {
@@ -302,13 +301,10 @@ class _CupertinoTappableCardState extends State<_CupertinoTappableCard> {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = _pressed
-        ? CupertinoColors.systemGrey5.resolveFrom(context).withValues(alpha: 0.88)
-        : adaptiveSurfaceColor(context);
-    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.14)
-        : adaptiveSeparatorColor(context).withValues(alpha: 0.55);
+    final scheme = Theme.of(context).colorScheme;
+    final backgroundColor =
+        _pressed ? scheme.surfaceContainerHighest : scheme.surfaceContainerLow;
+    final borderColor = scheme.outlineVariant.withValues(alpha: 0.35);
 
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 120),
@@ -316,8 +312,8 @@ class _CupertinoTappableCardState extends State<_CupertinoTappableCard> {
       padding: widget.padding,
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor, width: 0.6),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 0.7),
       ),
       child: widget.child,
     );

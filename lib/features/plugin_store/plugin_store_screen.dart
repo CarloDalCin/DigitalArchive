@@ -170,13 +170,13 @@ class _StoreEntryCard extends StatelessWidget {
     )) {
       (true, true, _) => (
           l10n.storeBadgeInstalled,
-          const Color(0xFF1B8A5A).withValues(alpha: 0.14),
-          const Color(0xFF1B8A5A),
+          adaptiveSuccessColor(context).withValues(alpha: 0.14),
+          adaptiveSuccessColor(context),
         ),
       (true, false, _) => (
           l10n.storeBadgeDisabled,
-          const Color(0xFFD97706).withValues(alpha: 0.14),
-          const Color(0xFFD97706),
+          adaptiveWarningContainerColor(context),
+          adaptiveWarningForegroundColor(context),
         ),
       (false, _, PluginAvailability.available) => (
           l10n.storeBadgeAvailable,

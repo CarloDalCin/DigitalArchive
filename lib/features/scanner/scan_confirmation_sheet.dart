@@ -160,10 +160,13 @@ class _ScanConfirmationContentState
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD97706).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      color: adaptiveWarningContainerColor(context).withValues(
+                        alpha: 0.45,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFFD97706).withValues(alpha: 0.35),
+                        color: adaptiveWarningForegroundColor(context)
+                            .withValues(alpha: 0.30),
                         width: 0.8,
                       ),
                     ),
@@ -172,8 +175,8 @@ class _ScanConfirmationContentState
                       children: [
                         AdaptiveBadge(
                           label: l10n.scannerAssistedBadge,
-                          color: const Color(0xFFD97706).withValues(alpha: 0.2),
-                          textColor: const Color(0xFFB45309),
+                          color: adaptiveWarningContainerColor(context),
+                          textColor: adaptiveWarningForegroundColor(context),
                         ),
                         if (noticeText != null) ...[
                           const SizedBox(height: 6),
@@ -328,10 +331,10 @@ class _ScanConfirmationContentState
                             if (_quantity >= 2)
                               AdaptiveBadge(
                                 label: l10n.duplicateBadge(_quantity),
-                                color: const Color(0xFF2563EB).withValues(
-                                  alpha: 0.14,
+                                color: adaptiveDuplicateContainerColor(context),
+                                textColor: adaptiveDuplicateForegroundColor(
+                                  context,
                                 ),
-                                textColor: const Color(0xFF1D4ED8),
                               ),
                           ],
                         ),
