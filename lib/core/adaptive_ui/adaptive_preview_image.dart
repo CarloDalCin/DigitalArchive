@@ -10,7 +10,7 @@ import 'adaptive_platform.dart';
 
 /// Displays an item's official reference preview thumbnail (asset or cached
 /// remote URL respecting [PreviewDownloadPolicy]) with a crisp platform-native
-/// numismatic placeholder when offline or unavailable.
+/// placeholder when offline or unavailable.
 class ReferencePreviewImage extends StatefulWidget {
   const ReferencePreviewImage({
     super.key,
@@ -21,6 +21,8 @@ class ReferencePreviewImage extends StatefulWidget {
     this.size = 44,
     this.circular = true,
     this.placeholderLabel,
+    this.fallbackIcon = Icons.collections_outlined,
+    this.fallbackCupertinoIcon = CupertinoIcons.collections,
   });
 
   final String moduleId;
@@ -30,6 +32,8 @@ class ReferencePreviewImage extends StatefulWidget {
   final double size;
   final bool circular;
   final String? placeholderLabel;
+  final IconData fallbackIcon;
+  final IconData fallbackCupertinoIcon;
 
   @override
   State<ReferencePreviewImage> createState() => _ReferencePreviewImageState();
@@ -142,8 +146,8 @@ class _ReferencePreviewImageState extends State<ReferencePreviewImage> {
               )
             : Icon(
                 isCupertino(context)
-                    ? CupertinoIcons.money_euro_circle
-                    : Icons.monetization_on_outlined,
+                    ? widget.fallbackCupertinoIcon
+                    : widget.fallbackIcon,
                 size: widget.size * 0.48,
                 color: primary.withValues(alpha: 0.72),
               ),

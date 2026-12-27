@@ -15,16 +15,19 @@ import 'data/euro_coins_seed.dart';
 import 'domain/numismatic_models.dart';
 import 'l10n/euro_coins_l10n.dart';
 import 'scanner/euro_coins_scanner.dart';
+import 'settings/euro_coins_settings.dart';
 
 /// Independent plugin module cataloging Eurozone and microstate coins.
 class EuroCoinsModule implements CollectionModule {
   EuroCoinsModule({
     EuroCoinsRepository? repository,
     EuroCoinsLocalizationProvider? localizationProvider,
+    EuroCoinsSettings? settings,
     EuroCoinsCatalogData? catalogOverride,
     String? catalogJsonOverride,
     String catalogAssetPath = EuroCoinsCatalogLoader.defaultAssetPath,
   }) : _localization = localizationProvider ?? EuroCoinsLocalizationProvider(),
+       _settings = settings ?? EuroCoinsSettings(),
        _catalogOverride = catalogOverride,
        _catalogJsonOverride = catalogJsonOverride,
        _catalogAssetPath = catalogAssetPath,
@@ -36,6 +39,8 @@ class EuroCoinsModule implements CollectionModule {
              catalogJsonOverride: catalogJsonOverride,
              catalogAssetPath: catalogAssetPath,
            ) {
+    _repository.setIncludeDeprecated(_settings.showDeprecatedItems);
+    _repository.setCollectionMode(_settings.collectionMode);
     _scanner = AssistedStubEuroCoinsScanner(repository: _repository);
   }
 
@@ -43,24 +48,25 @@ class EuroCoinsModule implements CollectionModule {
   static const String moduleVersion = '2.1.0';
   static const String defaultCatalogVersion = '3.0.0';
 
-  static const String settingRequireReversePhoto = 'require_reverse_photo';
-  static const String settingShowDeprecatedItems = 'show_deprecated_items';
-  static const String settingDefaultCurrency = 'default_currency';
-  static const String settingCollectionMode = 'collection_mode';
+  static const String settingRequireReversePhoto =
+      EuroCoinsSettings.keyRequireReversePhoto;
+  static const String settingShowDeprecatedItems =
+      EuroCoinsSettings.keyShowDeprecatedItems;
+  static const String settingDefaultCurrency =
+      EuroCoinsSettings.keyDefaultCurrency;
+  static const String settingCollectionMode =
+      EuroCoinsSettings.keyCollectionMode;
 
-  static const Set<String> supportedCurrencies = {'EUR', 'USD', 'GBP', 'CHF'};
+  static const Set<String> supportedCurrencies =
+      EuroCoinsSettings.supportedCurrencies;
 
   final EuroCoinsRepository _repository;
   final EuroCoinsLocalizationProvider _localization;
+  final EuroCoinsSettings _settings;
   final EuroCoinsCatalogData? _catalogOverride;
   final String? _catalogJsonOverride;
   final String _catalogAssetPath;
   late final AssistedStubEuroCoinsScanner _scanner;
-
-  bool _requireReversePhoto = false;
-  bool _showDeprecatedItems = false;
-  String _defaultCurrency = 'EUR';
-  EuroCollectionMode _collectionMode = EuroCollectionMode.byTypeCountry;
 
   @override
   ModuleMetadata get metadata => ModuleMetadata(
@@ -72,7 +78,7 @@ class EuroCoinsModule implements CollectionModule {
     iconName: 'monetization_on',
     categoryFieldId: 'issuer',
     dbFileName: 'module_euro_coins.sqlite',
-    defaultCurrencyCode: _defaultCurrency,
+    defaultCurrencyCode: _settings.defaultCurrency,
     catalogVersion: _repository.activeCatalogVersion ?? defaultCatalogVersion,
     extensionCapabilities: const ['ancient_coins', 'world_coins', 'banknotes'],
   );
@@ -305,93 +311,26 @@ class EuroCoinsModule implements CollectionModule {
     scanner: _scanner,
     maskShape: ScanMaskShape.circular,
     supportsReversePhoto: true,
-    requiresReversePhoto: _requireReversePhoto,
+    requiresReversePhoto: _settings.requireReversePhoto,
     noticeKey: AssistedStubEuroCoinsScanner.noticeKey,
     assistedFields: _assistedScannerFields,
   );
 
   @override
-  final List<ModuleSettingDefinition> settingsSchema = const [
-    ModuleSettingDefinition(
-      key: settingRequireReversePhoto,
-      labelKey: 'euro.setting.require_reverse_photo',
-      descriptionKey: 'euro.setting.require_reverse_photo_desc',
-      type: ModuleSettingType.boolean,
-      defaultValue: false,
-    ),
-    ModuleSettingDefinition(
-      key: settingShowDeprecatedItems,
-      labelKey: 'euro.setting.show_deprecated_items',
-      descriptionKey: 'euro.setting.show_deprecated_items_desc',
-      type: ModuleSettingType.boolean,
-      defaultValue: false,
-    ),
-    ModuleSettingDefinition(
-      key: settingDefaultCurrency,
-      labelKey: 'euro.setting.default_currency',
-      descriptionKey: 'euro.setting.default_currency_desc',
-      type: ModuleSettingType.singleChoice,
-      defaultValue: 'EUR',
-      options: [
-        ModuleSettingOption(value: 'EUR', labelKey: 'euro.currency.eur'),
-        ModuleSettingOption(value: 'USD', labelKey: 'euro.currency.usd'),
-        ModuleSettingOption(value: 'GBP', labelKey: 'euro.currency.gbp'),
-        ModuleSettingOption(value: 'CHF', labelKey: 'euro.currency.chf'),
-      ],
-    ),
-    ModuleSettingDefinition(
-      key: settingCollectionMode,
-      labelKey: 'euro.setting.collection_mode',
-      descriptionKey: 'euro.setting.collection_mode_desc',
-      type: ModuleSettingType.singleChoice,
-      defaultValue: 'by_type_country',
-      options: [
-        ModuleSettingOption(
-          value: 'by_type_country',
-          labelKey: 'euro.collection_mode.by_type_country',
-        ),
-        ModuleSettingOption(
-          value: 'by_year_series',
-          labelKey: 'euro.collection_mode.by_year_series',
-        ),
-        ModuleSettingOption(
-          value: 'with_german_mints',
-          labelKey: 'euro.collection_mode.with_german_mints',
-        ),
-      ],
-    ),
-  ];
+  List<ModuleSettingDefinition> get settingsSchema => EuroCoinsSettings.schema;
 
   @override
-  Map<String, Object?> get currentSettings => Map.unmodifiable({
-    settingRequireReversePhoto: _requireReversePhoto,
-    settingShowDeprecatedItems: _showDeprecatedItems,
-    settingDefaultCurrency: _defaultCurrency,
-    settingCollectionMode: _collectionMode.storageKey,
-  });
+  Map<String, Object?> get currentSettings => _settings.currentValues;
 
   @override
   Future<void> applySetting(String key, Object value) async {
+    if (!_settings.apply(key, value)) return;
     switch (key) {
-      case settingRequireReversePhoto:
-        _requireReversePhoto = _parseBool(value);
-      case settingShowDeprecatedItems:
-        _showDeprecatedItems = _parseBool(value);
-        _repository.setIncludeDeprecated(_showDeprecatedItems);
-      case settingDefaultCurrency:
-        final normalized = value.toString().trim().toUpperCase();
-        if (supportedCurrencies.contains(normalized)) {
-          _defaultCurrency = normalized;
-        }
-      case settingCollectionMode:
-        _collectionMode = EuroCollectionMode.fromStorageKey(value.toString());
-        _repository.setCollectionMode(_collectionMode);
+      case EuroCoinsSettings.keyShowDeprecatedItems:
+        _repository.setIncludeDeprecated(_settings.showDeprecatedItems);
+      case EuroCoinsSettings.keyCollectionMode:
+        _repository.setCollectionMode(_settings.collectionMode);
     }
-  }
-
-  static bool _parseBool(Object value) {
-    if (value is bool) return value;
-    return value.toString().trim().toLowerCase() == 'true';
   }
 
   @override

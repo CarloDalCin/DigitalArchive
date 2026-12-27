@@ -5,9 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/adaptive_ui/adaptive_ui.dart';
 import '../../core/diagnostics/permission_diagnostics_service.dart';
-import '../../core/domain/collection_module.dart';
 import '../../core/domain/filter_spec.dart';
-import '../../core/domain/module_settings.dart';
 import '../../core/localization/locale_controller.dart';
 import '../../core/preferences/app_preferences.dart';
 import '../../core/storage/backup_file_service.dart';
@@ -19,8 +17,8 @@ import 'module_settings_screen.dart';
 /// Collector-focused Settings screen featuring Appearance & Preferences (with
 /// selectable Native / Material 3 / Liquid Glass / Fusion UI style and default
 /// currency), Collection & Images (preview cache policy, default condition,
-/// dynamic module collection mode, cache clear), Modules, Data & Backup
-/// (double-confirm reset), and Info with secondary Diagnostics sheet.
+/// cache clear), Modules (opening each module's dynamic settings page),
+/// Data & Backup (double-confirm reset), and Info with secondary Diagnostics.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -101,16 +99,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final registry = ref.watch(moduleRegistryProvider);
     final localizer = ref.watch(federatedLocalizerProvider);
     final secondary = adaptiveSecondaryTextColor(context);
-
-    final collectionModeEntries =
-        <({CollectionModule module, ModuleSettingDefinition def})>[];
-    for (final module in installedModules) {
-      for (final def in module.settingsSchema) {
-        if (def.key == 'collection_mode') {
-          collectionModeEntries.add((module: module, def: def));
-        }
-      }
-    }
 
     return AdaptivePageScaffold(
       title: l10n.settingsTitle,
@@ -195,7 +183,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               AdaptiveListTile(
                 leading: Icon(
                   isCupertino(context)
-                      ? CupertinoIcons.money_euro_circle
+                      ? CupertinoIcons.arrow_right_arrow_left_circle
                       : Icons.currency_exchange_outlined,
                 ),
                 title: Text(l10n.settingsDefaultCurrency),
@@ -254,41 +242,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onTap: () =>
                     _pickDefaultCondition(context, defaultCondition, l10n),
               ),
-              for (final entry in collectionModeEntries)
-                AdaptiveListTile(
-                  leading: Icon(
-                    resolveModuleIcon(context, entry.module.metadata.iconName),
-                  ),
-                  title: Text(l10n.settingsCollectionMode),
-                  subtitle: Text(
-                    localizer.translate(
-                      entry.module.localization,
-                      activeLocale,
-                      entry.module.metadata.titleKey,
-                    ),
-                  ),
-                  additionalInfo: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 140),
-                    child: Text(
-                      _activeSettingOptionLabel(
-                        entry.module,
-                        entry.def,
-                        localizer,
-                        activeLocale,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                    ),
-                  ),
-                  onTap: () => _pickModuleCollectionMode(
-                    context,
-                    entry.module,
-                    entry.def,
-                    localizer,
-                    activeLocale,
-                  ),
-                ),
               AdaptiveListTile(
                 leading: Icon(
                   isCupertino(context)
@@ -344,14 +297,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ),
                           ].join(' · '),
                         ),
-                        trailing: AdaptiveSwitch(
-                          value: registry.isEnabled(module.metadata.id),
-                          onChanged: _busy
-                              ? null
-                              : (enabled) => registry.setModuleEnabled(
-                                  module.metadata.id,
-                                  enabled,
-                                ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AdaptiveSwitch(
+                              value: registry.isEnabled(module.metadata.id),
+                              onChanged: _busy
+                                  ? null
+                                  : (enabled) => registry.setModuleEnabled(
+                                      module.metadata.id,
+                                      enabled,
+                                    ),
+                            ),
+                            if (module.settingsSchema.isNotEmpty) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                isCupertino(context)
+                                    ? CupertinoIcons.chevron_forward
+                                    : Icons.chevron_right,
+                                size: 18,
+                                color: secondary,
+                              ),
+                            ],
+                          ],
                         ),
                         onTap: () => pushAdaptivePage(
                           context,
@@ -613,76 +581,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       DefaultConditionPreference.au => l10n.gradeAu,
       DefaultConditionPreference.vf => l10n.gradeVf,
     };
-  }
-
-  String _activeSettingOptionLabel(
-    CollectionModule module,
-    ModuleSettingDefinition def,
-    dynamic localizer,
-    Locale activeLocale,
-  ) {
-    final activeVal =
-        (module.currentSettings[def.key] ?? def.defaultValue).toString();
-    for (final opt in def.options) {
-      if (opt.value == activeVal) {
-        return localizer.translate(
-              module.localization,
-              activeLocale,
-              opt.labelKey,
-            )
-            as String;
-      }
-    }
-    return activeVal;
-  }
-
-  Future<void> _pickModuleCollectionMode(
-    BuildContext context,
-    CollectionModule module,
-    ModuleSettingDefinition def,
-    dynamic localizer,
-    Locale activeLocale,
-  ) async {
-    final activeVal =
-        (module.currentSettings[def.key] ?? def.defaultValue).toString();
-    final label =
-        localizer.translate(module.localization, activeLocale, def.labelKey)
-            as String;
-    final picked = await showAdaptiveModalSheet<String>(
-      context: context,
-      title: label,
-      builder: (sheetContext) => ListView(
-        shrinkWrap: true,
-        children: [
-          for (final opt in def.options)
-            AdaptiveListTile(
-              title: Text(
-                localizer.translate(
-                      module.localization,
-                      activeLocale,
-                      opt.labelKey,
-                    )
-                    as String,
-              ),
-              trailing: opt.value == activeVal
-                  ? Icon(
-                      isCupertino(sheetContext)
-                          ? CupertinoIcons.check_mark
-                          : Icons.check,
-                      color: adaptivePrimaryColor(sheetContext),
-                    )
-                  : null,
-              onTap: () => Navigator.of(sheetContext).pop(opt.value),
-            ),
-        ],
-      ),
-    );
-    if (picked != null && mounted) {
-      await ref
-          .read(moduleRegistryProvider)
-          .updateModuleSetting(module.metadata.id, def.key, picked);
-      if (mounted) setState(() {});
-    }
   }
 
   Future<void> _clearPreviewCache(AppLocalizations l10n) async {
